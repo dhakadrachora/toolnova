@@ -1,0 +1,16 @@
+name: Read mobile field data
+on: [push]
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install --prefix /tmp/tn playwright-core@1.55.0
+      - name: Read PageSpeed Insights field report
+        run: |
+          NODE_PATH=/tmp/tn/node_modules CHROME="$(which google-chrome)" node <<'JS'
+          const {chromium}=require('playwright-core');
+          (async()=>{const b=await chromium.launch({executablePath:process.env.CHROME});try{await Promise.all(['','jpg-to-png/','png-to-webp/','webp-to-jpg/'].map(async route=>{const p=await b.newPage();await p.goto('https://pagespeed.web.dev/analysis?url='+encodeURIComponent('https://toolnova-nine.vercel.app/'+route)+'&form_factor=mobile',{waitUntil:'domcontentloaded'});try{await p.getByText(/No Data|Core Web Vitals Assessment|not have sufficient/i).first().waitFor({timeout:120000})}catch{} console.log('FIELD',route||'homepage',(await p.locator('body').innerText()).replace(/\s+/g,' ').slice(0,1400));}));}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
