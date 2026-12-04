@@ -1,0 +1,17 @@
+name: Submit ToolNova pages to IndexNow
+on:
+  push:
+    branches: [seo/indexnow-submission]
+permissions: {}
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify ownership file and submit public pages
+        run: |
+          response="$(curl --fail --silent --show-error --max-time 25 'https://toolnova-nine.vercel.app/1a2aa9869a74b44ca4b9ad1ae53cd165.txt')"
+          test "$response" = '1a2aa9869a74b44ca4b9ad1ae53cd165'
+          status="$(curl --silent --show-error --max-time 25 --output /tmp/indexnow-response --write-out '%{http_code}' --header 'Content-Type: application/json; charset=utf-8' --data '{"host":"toolnova-nine.vercel.app","key":"1a2aa9869a74b44ca4b9ad1ae53cd165","keyLocation":"https://toolnova-nine.vercel.app/1a2aa9869a74b44ca4b9ad1ae53cd165.txt","urlList":["https://toolnova-nine.vercel.app/","https://toolnova-nine.vercel.app/compress-image-to-20kb/","https://toolnova-nine.vercel.app/signature-resizer/","https://toolnova-nine.vercel.app/resize-image-150x150/","https://toolnova-nine.vercel.app/jpg-to-png/","https://toolnova-nine.vercel.app/png-to-webp/","https://toolnova-nine.vercel.app/webp-to-jpg/"]}' https://api.indexnow.org/IndexNow)"
+          echo "IndexNow HTTP $status"
+          case "$status" in 200|202) ;; *) cat /tmp/indexnow-response; exit 1;; esac
