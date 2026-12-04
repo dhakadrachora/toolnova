@@ -1,0 +1,13 @@
+name: ToolNova live converter check
+on: [push]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --prefix /tmp/tn playwright-core@1.55.0 sharp@0.34.3
+      - name: Check downloads and mobile load
+        run: CHROME="$(which google-chrome)" NODE_PATH=/tmp/tn/node_modules node verify.cjs
