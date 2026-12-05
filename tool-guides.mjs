@@ -1,0 +1,349 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const guides = {
+  "": [
+    "Free tools for everyday files",
+    "ToolNova brings together free online tools for editing images, preparing documents and formatting text. Start with the image compressor, browse the PDF tools, or use the Hindi guide. No account is needed for these tools.",
+    "compress-image",
+    "jpg-to-pdf",
+    "hi"
+  ],
+  "compress-image": [
+    "How to reduce image size in KB",
+    "Use this free online photo compressor to reduce the file size of a JPG. Set a maximum size in KB, then check the downloaded image for clarity. Use a preset for 10, 15, 20, 25, 30, 50, 100 or 200 KB if your upload has a specific limit.",
+    "compress-image-to-10kb",
+    "compress-image-to-15kb",
+    "compress-image-to-20kb",
+    "compress-image-to-25kb",
+    "compress-image-to-30kb",
+    "compress-image-to-50kb",
+    "compress-image-to-100kb",
+    "compress-image-to-200kb"
+  ],
+  "compress-image-to-20kb": [
+    "Make a photo or signature under 20 KB",
+    "Use the 20 KB photo compressor when an upload has a maximum file size. The result can be smaller than 20 KB; if your application also has a minimum, check both limits. Use the signature resizer first if the form specifies dimensions.",
+    "signature-resizer"
+  ],
+  "resize-image": [
+    "Resize a photo in pixels",
+    "Enter a width and height to change image dimensions, such as 100 × 100, 150 × 150, 200 × 200 or 300 × 300 pixels. For an online application, match the dimensions in the official notice. Pixel dimensions and file size in KB are different requirements.",
+    "resize-image-100x100",
+    "resize-image-150x150",
+    "resize-image-200x200",
+    "resize-image-300x300",
+    "compress-image"
+  ],
+  "resize-image-150x150": [
+    "When to use a 150 × 150 photo",
+    "Use this preset when a profile picture or online form calls for a square image exactly 150 by 150 pixels. Check the crop and separately check the file size if the form has a KB limit.",
+    "compress-image"
+  ],
+  "signature-resizer": [
+    "Resize and compress a signature for an online form",
+    "If your form specifically asks for a 140 × 60 pixel signature, enter 140 as the width and 60 as the height. For a 10–20 KB or 20–50 KB range, resize first, then use the compressor. It sets a maximum, so check the result also meets the minimum. For SSC, Railway/RRB and Rajasthan government job applications, follow the exact requirements in the current official notice; they can differ by form.",
+    "compress-image-to-20kb",
+    "compress-image-to-50kb"
+  ],
+  "passport-photo-maker": [
+    "Make a 35 × 45 mm passport-size photo",
+    "This free passport photo maker creates a centered 35 × 45 mm layout at 300 DPI. Check the latest official instructions for background, head size, file format and whether a digital or printed photo is needed. The tool does not certify acceptance."
+  ],
+  "resume-builder": [
+    "Build a simple student resume without signing in",
+    "Start with your education, skills and one or two useful examples of your work, such as a project or internship. Use your browser's print dialog to save the one-page resume as a PDF. Check the preview before sharing."
+  ],
+  "image-converter": [
+    "Change image file format",
+    "Use the image format converter to turn a WebP image into PNG or choose JPG or WebP as the output. PNG is useful when you need to preserve transparency; JPG does not preserve it.",
+    "jpg-to-png",
+    "png-to-webp",
+    "webp-to-jpg"
+  ],
+  "jpg-to-png": [
+    "Convert a JPG to PNG for an editor or form",
+    "Save a PNG copy when an app requires PNG. Conversion does not restore detail lost in the original JPG.",
+    "image-converter"
+  ],
+  "png-to-webp": [
+    "Convert PNG to WebP for a website",
+    "Download a WebP copy and keep the PNG original. Preview transparency and fine edges before replacing an image on your site.",
+    "image-converter"
+  ],
+  "webp-to-jpg": [
+    "Save a WebP image as a JPG",
+    "Use JPG when a form will not accept WebP. If you need transparency, use the image converter and select PNG instead.",
+    "image-converter"
+  ],
+  "jpg-to-pdf": [
+    "Turn photos into a PDF",
+    "Use JPG to PDF to create a document from your photos. Check page order and make sure small text is readable in the downloaded file.",
+    "compress-pdf"
+  ],
+  "pdf-to-jpg": [
+    "Convert PDF pages to JPG images",
+    "Use this PDF-to-JPG tool when a website asks for an image instead of a document. Check text readability before uploading.",
+    "jpg-to-pdf"
+  ],
+  "compress-pdf": [
+    "What happens when you reduce PDF file size?",
+    "This PDF compressor rebuilds pages as images. Try the smaller resolution for scans, but keep the original if you need selectable text or editable forms. Check the final size and readability before uploading."
+  ],
+  "merge-pdf": [
+    "Combine PDF files in order",
+    "Add the PDFs in the order you want them to appear and check the first and last pages of the combined file.",
+    "split-pdf"
+  ],
+  "split-pdf": [
+    "Extract PDF pages into a new file",
+    "Enter page numbers and ranges such as 1–3 and 6 using the tool’s input format. It creates one PDF with the selected pages rather than a separate file for each page.",
+    "merge-pdf"
+  ],
+  "rotate-pdf": [
+    "Rotate PDF pages that display sideways",
+    "Select the rotation you want and preview the downloaded PDF to check that the pages are upright."
+  ],
+  "crop-image": [
+    "Crop a photo to remove unwanted edges",
+    "Trim the part of the picture you don't need, then preview the result. Use the resizer if your form also requires exact pixel dimensions.",
+    "resize-image"
+  ],
+  "rotate-image": [
+    "Turn a sideways photo upright",
+    "Rotate your image online and check that text and faces are upright before downloading it.",
+    "flip-image"
+  ],
+  "flip-image": [
+    "Mirror an image",
+    "Use the image flipper to reverse the picture. Check writing and logos before saving so they don't end up backward.",
+    "rotate-image"
+  ],
+  "blur-image": [
+    "Soften image detail with blur",
+    "Preview the blur before saving. Do not rely on blur alone to hide information that must stay private."
+  ],
+  "image-brightness": [
+    "Brighten or darken a photo",
+    "Adjust brightness and preview the lighter and darker parts. Avoid washing out text or white areas.",
+    "image-contrast"
+  ],
+  "image-contrast": [
+    "Adjust the difference between light and dark",
+    "Use contrast to make an image clearer and check that you can still see details in shadows and highlights.",
+    "image-brightness"
+  ],
+  "remove-image-metadata": [
+    "Remove hidden photo metadata from a copy",
+    "Save a new image without the original metadata. This doesn't remove visible location details, text or people from the picture."
+  ],
+  "qr-code-generator": [
+    "Turn a URL into a QR code",
+    "Enter the full link and create a free QR code. Scan the downloaded code on your phone to check the destination before sharing it."
+  ],
+  "json-formatter": [
+    "Format JSON for easier reading",
+    "Use this JSON formatter to add indentation so you can inspect objects and arrays. If formatting fails, look for missing quotes, trailing commas or unmatched brackets."
+  ],
+  "url-encoder": [
+    "Encode text for a URL parameter",
+    "Use URL encoding on the parameter value when it contains spaces or punctuation, rather than encoding a full link indiscriminately.",
+    "url-decoder"
+  ],
+  "url-decoder": [
+    "Read URL-encoded text",
+    "Decode percent-encoded characters to see the original text. Decoding a link is not a safety check.",
+    "url-encoder"
+  ],
+  "base64-encoder": [
+    "Encode text as Base64",
+    "Base64 changes how text is represented. It is not encryption; don't use it to hide a password.",
+    "base64-decoder"
+  ],
+  "base64-decoder": [
+    "Decode Base64 back to text",
+    "Paste a Base64 string to read the decoded text. Treat unfamiliar decoded data as untrusted text.",
+    "base64-encoder"
+  ],
+  "uppercase-text": [
+    "Convert text to uppercase",
+    "Use the uppercase converter for headings or labels, then review acronyms and names before publishing."
+  ],
+  "lowercase-text": [
+    "Convert text to lowercase",
+    "Use the lowercase converter to normalize labels or a list. Don't use it on case-sensitive passwords or codes."
+  ],
+  "title-case": [
+    "Convert a heading to title case",
+    "Review the output for acronyms and brand names that should keep their original capitalization."
+  ],
+  "remove-duplicate-lines": [
+    "Remove repeated lines from a list",
+    "Paste your list to remove duplicate lines. Check the result if entries differ only by spacing or capitalization."
+  ],
+  "remove-extra-spaces": [
+    "Clean up extra spaces in text",
+    "Use this tool to tidy pasted text and review the result before changing text that depends on exact spacing."
+  ],
+  "sort-lines": [
+    "Sort text lines for easier scanning",
+    "Paste a list with one item per line. Review numbers and mixed-case entries to make sure the order works for you."
+  ],
+  "reverse-text": [
+    "Reverse text online",
+    "Use the text reverser to see characters in reverse order. It doesn't translate text or encrypt it."
+  ],
+  "hi": [
+    "फोटो, सिग्नेचर और PDF का साइज़ कैसे कम करें?",
+    "अगर फॉर्म में 20 KB की सीमा है, तो फोटो या सिग्नेचर को कंप्रेस करें। अगर फॉर्म पिक्सेल में चौड़ाई और ऊँचाई बताता है, तो पहले फोटो या सिग्नेचर का साइज़ बदलें। फोटो से PDF बनाने या PDF का साइज़ कम करने के बाद फाइल खोलकर साफ़ दिखना जाँचें। पासपोर्ट साइज़ फोटो बनाने से पहले आधिकारिक नियम देखें।",
+    "compress-image-to-20kb",
+    "signature-resizer",
+    "resize-image",
+    "jpg-to-pdf",
+    "compress-pdf",
+    "passport-photo-maker"
+  ],
+  "compress-image-to-100kb": [
+    "Compress an image to 100 KB",
+    "Set 100 KB as the maximum JPG size, then preview and download the result. It may be smaller than 100 KB. If an application specifies a minimum file size or required dimensions, check those separately.",
+    "resize-image"
+  ],
+  "compress-image-to-10kb": [
+    "Compress an image to 10 KB",
+    "Set 10 KB as the maximum JPG size, then preview and download the result. It may be smaller than 10 KB. If an application specifies a minimum file size or required dimensions, check those separately.",
+    "resize-image"
+  ],
+  "compress-image-to-150kb": [
+    "Compress an image to 150 KB",
+    "Set 150 KB as the maximum JPG size, then preview and download the result. It may be smaller than 150 KB. If an application specifies a minimum file size or required dimensions, check those separately.",
+    "resize-image"
+  ],
+  "compress-image-to-15kb": [
+    "Compress an image to 15 KB",
+    "Set 15 KB as the maximum JPG size, then preview and download the result. It may be smaller than 15 KB. If an application specifies a minimum file size or required dimensions, check those separately.",
+    "resize-image"
+  ],
+  "compress-image-to-200kb": [
+    "Compress an image to 200 KB",
+    "Set 200 KB as the maximum JPG size, then preview and download the result. It may be smaller than 200 KB. If an application specifies a minimum file size or required dimensions, check those separately.",
+    "resize-image"
+  ],
+  "compress-image-to-25kb": [
+    "Compress an image to 25 KB",
+    "Set 25 KB as the maximum JPG size, then preview and download the result. It may be smaller than 25 KB. If an application specifies a minimum file size or required dimensions, check those separately.",
+    "resize-image"
+  ],
+  "compress-image-to-300kb": [
+    "Compress an image to 300 KB",
+    "Set 300 KB as the maximum JPG size, then preview and download the result. It may be smaller than 300 KB. If an application specifies a minimum file size or required dimensions, check those separately.",
+    "resize-image"
+  ],
+  "compress-image-to-30kb": [
+    "Compress an image to 30 KB",
+    "Set 30 KB as the maximum JPG size, then preview and download the result. It may be smaller than 30 KB. If an application specifies a minimum file size or required dimensions, check those separately.",
+    "resize-image"
+  ],
+  "compress-image-to-40kb": [
+    "Compress an image to 40 KB",
+    "Set 40 KB as the maximum JPG size, then preview and download the result. It may be smaller than 40 KB. If an application specifies a minimum file size or required dimensions, check those separately.",
+    "resize-image"
+  ],
+  "compress-image-to-500kb": [
+    "Compress an image to 500 KB",
+    "Set 500 KB as the maximum JPG size, then preview and download the result. It may be smaller than 500 KB. If an application specifies a minimum file size or required dimensions, check those separately.",
+    "resize-image"
+  ],
+  "compress-image-to-50kb": [
+    "Compress an image to 50 KB",
+    "Set 50 KB as the maximum JPG size, then preview and download the result. It may be smaller than 50 KB. If an application specifies a minimum file size or required dimensions, check those separately.",
+    "resize-image"
+  ],
+  "compress-image-to-60kb": [
+    "Compress an image to 60 KB",
+    "Set 60 KB as the maximum JPG size, then preview and download the result. It may be smaller than 60 KB. If an application specifies a minimum file size or required dimensions, check those separately.",
+    "resize-image"
+  ],
+  "compress-image-to-75kb": [
+    "Compress an image to 75 KB",
+    "Set 75 KB as the maximum JPG size, then preview and download the result. It may be smaller than 75 KB. If an application specifies a minimum file size or required dimensions, check those separately.",
+    "resize-image"
+  ],
+  "resize-image-100x100": [
+    "Resize a photo to 100 × 100 pixels",
+    "Set the width to 100 and the height to 100, then check the preview. For images with a different shape, pick crop to fill the frame or contain to preserve the edges. Check the downloaded file size separately if you have an upload limit.",
+    "compress-image"
+  ],
+  "resize-image-1080x1080": [
+    "Resize a photo to 1080 × 1080 pixels",
+    "Set the width to 1080 and the height to 1080, then check the preview. For images with a different shape, pick crop to fill the frame or contain to preserve the edges. Check the downloaded file size separately if you have an upload limit.",
+    "compress-image"
+  ],
+  "resize-image-1080x1920": [
+    "Resize a photo to 1080 × 1920 pixels",
+    "Set the width to 1080 and the height to 1920, then check the preview. For images with a different shape, pick crop to fill the frame or contain to preserve the edges. Check the downloaded file size separately if you have an upload limit.",
+    "compress-image"
+  ],
+  "resize-image-200x200": [
+    "Resize a photo to 200 × 200 pixels",
+    "Set the width to 200 and the height to 200, then check the preview. For images with a different shape, pick crop to fill the frame or contain to preserve the edges. Check the downloaded file size separately if you have an upload limit.",
+    "compress-image"
+  ],
+  "resize-image-300x300": [
+    "Resize a photo to 300 × 300 pixels",
+    "Set the width to 300 and the height to 300, then check the preview. For images with a different shape, pick crop to fill the frame or contain to preserve the edges. Check the downloaded file size separately if you have an upload limit.",
+    "compress-image"
+  ],
+  "resize-image-600x600": [
+    "Resize a photo to 600 × 600 pixels",
+    "Set the width to 600 and the height to 600, then check the preview. For images with a different shape, pick crop to fill the frame or contain to preserve the edges. Check the downloaded file size separately if you have an upload limit.",
+    "compress-image"
+  ]
+};
+const linkNames = {
+  'compress-image': 'Photo compressor', 'compress-image-to-20kb': 'Compress to 20 KB',
+  'signature-resizer': 'Signature resizer', 'resize-image': 'Resize by pixels',
+  'jpg-to-pdf': 'Photo to PDF', 'compress-pdf': 'PDF compressor',
+  'hi': 'फोटो और PDF टूल्स की हिंदी गाइड', 'passport-photo-maker': 'Passport photo maker',
+  'image-converter': 'Image format converter', 'jpg-to-png': 'JPG to PNG',
+  'png-to-webp': 'PNG to WebP', 'webp-to-jpg': 'WebP to JPG', 'split-pdf': 'Extract PDF pages',
+  'merge-pdf': 'Merge PDFs', 'image-contrast': 'Adjust contrast', 'image-brightness': 'Adjust brightness',
+  'flip-image': 'Flip an image', 'rotate-image': 'Rotate an image',
+  'url-encoder': 'URL encoder', 'url-decoder': 'URL decoder',
+  'base64-encoder': 'Base64 encoder', 'base64-decoder': 'Base64 decoder'
+};
+const hindiLinkNames = {
+  'compress-image-to-20kb': 'फोटो 20 KB करें', 'signature-resizer': 'सिग्नेचर का साइज़ बदलें',
+  'resize-image': 'फोटो का साइज़ बदलें', 'jpg-to-pdf': 'फोटो से PDF बनाएं',
+  'compress-pdf': 'PDF का साइज़ कम करें', 'passport-photo-maker': 'पासपोर्ट साइज़ फोटो बनाएं'
+};
+const titles = {
+  'compress-image': 'Free Online Image Compressor: Reduce JPG Size in KB | ToolNova',
+  'resize-image': 'Resize Image Online: Change Width and Height in Pixels | ToolNova',
+  'compress-pdf': 'Compress PDF Online: Reduce PDF File Size | ToolNova',
+  'split-pdf': 'Split PDF Online: Extract Selected Pages | ToolNova',
+  'resume-builder': 'Free Online Resume Builder Without Login | ToolNova'
+};
+const esc = (s) => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function label(target, slug) {
+  if (slug === 'hi') return hindiLinkNames[target];
+  if (linkNames[target]) return linkNames[target];
+  const kb = target.match(/^compress-image-to-(\d+)kb$/);
+  if (kb) return 'Compress to ' + kb[1] + ' KB';
+  const pixels = target.match(/^resize-image-(\d+)x(\d+)$/);
+  if (pixels) return 'Resize to ' + pixels[1] + ' × ' + pixels[2] + ' px';
+  throw new Error('No link label for ' + target);
+}
+export async function addToolGuides(output) {
+  for (const [slug, [heading, paragraph, ...links]] of Object.entries(guides)) {
+    const file = join(output, slug, 'index.html');
+    let html = await readFile(file, 'utf8');
+    if (!html.includes('</main>')) throw new Error('Tool page has no main element: ' + slug);
+    const list = links.length
+      ? '<ul>' + links.map(target => '<li><a href="/' + target + '/">' + esc(label(target,slug)) + '</a></li>').join('') + '</ul>'
+      : '';
+    const section = '<section class="panel" aria-labelledby="tool-guide"><h2 id="tool-guide">' + esc(heading) + '</h2><p>' + esc(paragraph) + '</p>' + list + '</section>';
+    html = html.replace('</main>', section + '</main>');
+    if (titles[slug]) html = html.replace(/<title>[^<]*<\/title>/, '<title>' + esc(titles[slug]) + '</title>');
+    await writeFile(file, html);
+  }
+}
