@@ -31,3 +31,33 @@ await addToolGuides(output);
  for(const [heading,routes] of guideGroups){lines.push('','## '+heading,'');for(const route of routes){const item=info.get(route);if(item)lines.push('- ['+item.title.replace(/ &amp; /g,' & ').replace(/\\| ToolNova$/,'').trim()+']('+item.url+'): '+item.description.replace(/&amp;/g,'&'));}}
  lines.push('','## More information','','- [All tools]('+publicOrigin+'/)','- [Sitemap]('+publicOrigin+'/sitemap.xml)','- [Privacy]('+publicOrigin+'/privacy/)','- [About]('+publicOrigin+'/about/)','');
  await writeFile(join(output,'llms.txt'),lines.join('\n'));
+
+// Build-time SEO audit: reports real crawlability issues, never creates artificial traffic.
+const audit={pages:0,indexable:0,canonicalized:0,issues:[]};
+const sitemapText=await readFile(join(output,'sitemap.xml'),'utf8');
+const sitemapUrls=new Set([...sitemapText.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]));
+const pageMap=new Map([...info].map(([route,item])=>[item.url,route]));
+const seenTitles=new Map();
+const incoming=new Map([...pageMap.keys()].map(url=>[url,0]));
+for(const [route,item] of info){
+ const html=await readFile(join(output,route,'index.html'),'utf8');
+ const canonical=html.match(/<link rel="canonical" href="([^"]+)"/i)?.[1];
+ audit.pages++;
+ if(!canonical||!pageMap.has(canonical))audit.issues.push({route,issue:'missing or invalid canonical'});
+ if(canonical===item.url){audit.indexable++;if(!sitemapUrls.has(item.url))audit.issues.push({route,issue:'self-canonical page missing from sitemap'});}
+ else if(canonical){audit.canonicalized++;if(sitemapUrls.has(item.url))audit.issues.push({route,issue:'alternate canonical in sitemap'});}
+ if(!/<title>\s*[^<]+<\/title>/i.test(html))audit.issues.push({route,issue:'missing title'});
+ if(!/<meta name="description" content="[^"]+"/i.test(html))audit.issues.push({route,issue:'missing description'});
+ if(!/<h1(?:\s|>)/i.test(html))audit.issues.push({route,issue:'missing H1'});
+ if(seenTitles.has(item.title))audit.issues.push({route,issue:'duplicate title',other:seenTitles.get(item.title)});else seenTitles.set(item.title,route);
+ for(const m of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/gi)){
+  let target;try{target=new URL(m[1],item.url)}catch{continue;}
+  if(target.origin!==publicOrigin)continue;
+  const normalized=target.origin+(target.pathname.endsWith('/')?target.pathname:target.pathname+'/');
+  if(pageMap.has(normalized)&&normalized!==item.url)incoming.set(normalized,incoming.get(normalized)+1);
+  else if(!pageMap.has(normalized)&&!/\.[a-z0-9]+$/i.test(target.pathname))audit.issues.push({route,issue:'unresolved internal page link',target:target.pathname});
+ }
+}
+for(const [url,route] of pageMap)if(route&&sitemapUrls.has(url)&&incoming.get(url)===0)audit.issues.push({route,issue:'no incoming internal links'});
+for(const url of sitemapUrls)if(!pageMap.has(url))audit.issues.push({url,issue:'sitemap URL missing from build'});
+console.log('ToolNova SEO audit:',JSON.stringify(audit,null,2));
