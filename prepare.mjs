@@ -9,3 +9,25 @@ const raw=process.env.SITE_URL||'https://toolnova-nine.vercel.app';if(raw){const
 const verification=process.env.GOOGLE_SITE_VERIFICATION;if(verification){if(!/^[A-Za-z0-9_-]+$/.test(verification))throw Error('Invalid Search Console verification value');let f=join(output,'index.html');let s=await readFile(f,'utf8');await writeFile(f,s.replace('</head>',`<meta name="google-site-verification" content="${verification}"></head>`));}
 
 await addToolGuides(output);
+
+ // Public AI-readable site guide and social metadata.
+ const publicOrigin=new URL(process.env.SITE_URL||'https://toolnova-nine.vercel.app').origin;
+ const guideGroups=[['Image tools',['compress-image','compress-image-to-20kb','resize-image','resize-image-150x150','image-converter','jpg-to-png','png-to-webp','webp-to-jpg']],['PDF tools',['jpg-to-pdf','pdf-to-jpg','merge-pdf','split-pdf','rotate-pdf','compress-pdf']],['Application and text tools',['signature-resizer','passport-photo-maker','resume-builder','qr-code-generator','json-formatter','hi']]];
+ const esc=s=>s.replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const pages=['',...(await readdir(output,{withFileTypes:true})).filter(e=>e.isDirectory()&&e.name!=='assets').map(e=>e.name)];
+ const info=new Map();
+ for(const route of pages){
+   const file=join(output,route,'index.html');let html;try{html=await readFile(file,'utf8')}catch{continue;}
+   const title=html.match(/<title>(.*?)<\/title>/is)?.[1]||'ToolNova';
+   const description=html.match(/<meta name="description" content="([^"]*)"/i)?.[1]||'Free browser-based tools from ToolNova.';
+   const url=publicOrigin+(route?'/'+route+'/':'/');
+   const tags={'og:title':title,'og:description':description,'og:site_name':'ToolNova','og:type':'website','og:url':url};
+   for(const [key,value] of Object.entries(tags)){if(!html.includes('property="'+key+'"'))html=html.replace('</head>','<meta property="'+key+'" content="'+esc(value)+'"></head>');}
+   if(!html.includes('name="twitter:card"'))html=html.replace('</head>','<meta name="twitter:card" content="summary"></head>');
+   await writeFile(file,html);
+   info.set(route,{title,description,url});
+ }
+ const lines=['# ToolNova','','> Free online image, PDF, application and text tools. Files are processed in the browser; no account is required.','','Official website: '+publicOrigin+'/','','Tools have browser and file size limits. Check official application requirements before submitting generated documents.'];
+ for(const [heading,routes] of guideGroups){lines.push('','## '+heading,'');for(const route of routes){const item=info.get(route);if(item)lines.push('- ['+item.title.replace(/ &amp; /g,' & ').replace(/\\| ToolNova$/,'').trim()+']('+item.url+'): '+item.description.replace(/&amp;/g,'&'));}}
+ lines.push('','## More information','','- [All tools]('+publicOrigin+'/)','- [Sitemap]('+publicOrigin+'/sitemap.xml)','- [Privacy]('+publicOrigin+'/privacy/)','- [About]('+publicOrigin+'/about/)','');
+ await writeFile(join(output,'llms.txt'),lines.join('\n'));
