@@ -1,2 +1,7 @@
+User-agent: OAI-SearchBot
+Allow: /
+
 User-agent: *
 Allow: /
+
+Sitemap: https://toolnova-nine.vercel.app/sitemap.xml
