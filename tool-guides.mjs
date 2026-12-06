@@ -299,6 +299,34 @@ const guides = {
     "compress-image"
   ]
 };
+const questions = {
+  'compress-image': [
+    ['Why did a 20 KB upload fail?', 'Check the downloaded JPG itself. A 20 KB preset sets a maximum and may produce a file below the form’s minimum. Check both limits, the required extension, and the pixel dimensions before uploading.'],
+    ['Should I resize or compress first?', 'If the form specifies width and height, resize to those pixels first. Compress the resized file next. The compressor can reduce dimensions when necessary, so recheck width and height after downloading.'],
+    ['How do I keep text readable?', 'Start from the original image and use the largest file size the form permits. Open the result at full size and check that letters and signature strokes are clear.']
+  ],
+  'resize-image': [
+    ['Crop, contain or stretch?', 'Crop fills the requested frame and may remove edges. Contain keeps the full image but can leave padding. Stretch fills the frame by changing the proportions. Preview the face or signature before downloading.'],
+    ['Will changing DPI set the required pixel size?', 'DPI describes print density. If an upload asks for 150 × 150 pixels, enter those dimensions directly and check the exported file. A KB limit is a separate requirement.']
+  ],
+  'compress-image-to-20kb': [
+    ['How do I check whether the photo is within the allowed range?', 'After downloading, open the file properties and compare its size and dimensions with the application notice. A file below 20 KB can still be rejected if the portal has a minimum size or requires different dimensions.']
+  ],
+  'signature-resizer': [
+    ['How do I avoid clipping the signature?', 'Start with a well-lit scan on plain paper. Leave a small margin around the writing, then use the preview to check all strokes. Use the width and height specified by the application.'],
+    ['The dimensions are right. Why does the form still reject the file?', 'Check the format and byte-size range in the current notice. Download the required image format, then check the resulting width and height again if you compress it.']
+  ],
+  'passport-photo-maker': [
+    ['What does 35 × 45 mm at 300 DPI mean?', 'It corresponds to approximately 413 × 531 pixels. Use the millimetre dimensions for print instructions and follow any separately specified pixel dimensions for digital uploads.'],
+    ['What should I check before printing?', 'Print at actual size, avoid fit-to-page scaling, and measure the printed photo. Confirm the required background and face position with the issuing authority before submitting it.']
+  ],
+  'hi': [
+    ['ऑनलाइन फॉर्म के लिए फोटो कैसे तैयार करें?', 'पहले भर्ती नोटिस में चौड़ाई, ऊँचाई, फाइल फॉर्मेट और न्यूनतम व अधिकतम KB देखें। पहले पिक्सेल सेट करें, फिर जरूरत हो तो फोटो कंप्रेस करें। डाउनलोड के बाद दोनों माप दोबारा जाँचें।'],
+    ['20 KB की फोटो फिर भी अपलोड क्यों नहीं होती?', '20 KB टूल अधिकतम आकार तय करता है। फाइल तय न्यूनतम सीमा से छोटी हो सकती है। JPG की जरूरत हो तो एक्सटेंशन और फाइल फॉर्मेट जाँचें।'],
+    ['सिग्नेचर साफ कैसे रखें?', 'सफेद कागज की साफ फोटो या स्कैन लें। क्रॉप करते समय चारों तरफ थोड़ी जगह छोड़ें और डाउनलोड से पहले देखें कि कोई स्ट्रोक कट तो नहीं रहा।'],
+    ['PDF का आकार कम करने के बाद क्या जाँचें?', 'डाउनलोड किया PDF खोलकर पन्नों की संख्या, क्रम और छोटे अक्षरों की पढ़ने की क्षमता जाँचें। फिर फाइल का नया आकार पोर्टल की सीमा से मिलाएँ।']
+  ]
+};
 const linkNames = {
   'compress-image': 'Photo compressor', 'compress-image-to-20kb': 'Compress to 20 KB',
   'signature-resizer': 'Signature resizer', 'resize-image': 'Resize by pixels',
@@ -341,7 +369,15 @@ export async function addToolGuides(output) {
     const list = links.length
       ? '<ul>' + links.map(target => '<li><a href="/' + target + '/">' + esc(label(target,slug)) + '</a></li>').join('') + '</ul>'
       : '';
-    const section = '<section class="panel" aria-labelledby="tool-guide"><h2 id="tool-guide">' + esc(heading) + '</h2><p>' + esc(paragraph) + '</p>' + list + '</section>';
+    const pageQuestions = questions[slug] || [];
+    const faq = pageQuestions.length
+      ? '<h3>' + (slug === 'hi' ? 'फॉर्म अपलोड से जुड़े सवाल' : 'Application upload questions') + '</h3>' +
+        pageQuestions.map(([question, answer]) => '<details><summary>' + esc(question) + '</summary><p>' + esc(answer) + '</p></details>').join('')
+      : '';
+    const hindi = pageQuestions.length && slug !== 'hi'
+      ? '<p><a href="/hi/" lang="hi">फॉर्म के लिए फोटो, सिग्नेचर और PDF की हिंदी गाइड</a></p>'
+      : '';
+    const section = '<section class="panel" aria-labelledby="tool-guide"><h2 id="tool-guide">' + esc(heading) + '</h2><p>' + esc(paragraph) + '</p>' + list + faq + hindi + '</section>';
     html = html.replace('</main>', section + '</main>');
     if (titles[slug]) html = html.replace(/<title>[^<]*<\/title>/, '<title>' + esc(titles[slug]) + '</title>');
     await writeFile(file, html);
