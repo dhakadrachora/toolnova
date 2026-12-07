@@ -16,7 +16,7 @@ All pages have titles, descriptions and one H1; tool navigation, WebPage structu
 
 ## Monetization and ownership
 
-No advertising or analytics scripts are active. Add your real GA4 ID or AdSense publisher ID only after approval and after implementing applicable consent/privacy requirements; update Privacy and Terms. Configure an owner-approved contact address and review legal pages. Verify the brand and domain before launch. Do not add made-up contact details, reviews or ratings. 
+No advertising or analytics scripts are active. The ToolNova production build includes only Google's public AdSense verification meta tag and seller authorization (ads.txt); it does not load ad or analytics code. Ads should only be enabled after approval and applicable consent/privacy updates. The public Contact page points to the GitHub issue tracker for non-sensitive technical reports. Verify the brand and domain before launch. Do not add made-up contact details, reviews or ratings. 
 
 ## Test status
 
