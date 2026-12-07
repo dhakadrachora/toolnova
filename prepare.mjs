@@ -9,9 +9,9 @@ const raw=process.env.SITE_URL||'https://toolnova-nine.vercel.app';if(raw){const
 const verification=process.env.GOOGLE_SITE_VERIFICATION;if(verification){if(!/^[A-Za-z0-9_-]+$/.test(verification))throw Error('Invalid Search Console verification value');let f=join(output,'index.html');let s=await readFile(f,'utf8');await writeFile(f,s.replace('</head>',`<meta name="google-site-verification" content="${verification}"></head>`));}
 
 // Optional public AdSense verification only. This does not load ad or analytics code.
-const publisherId=process.env.ADSENSE_PUBLISHER_ID?.trim();
+const adsenseOrigin=new URL(process.env.SITE_URL||'https://toolnova-nine.vercel.app').origin;
+const publisherId=adsenseOrigin==='https://toolnova-nine.vercel.app'&&process.env.VERCEL_ENV!=='preview'?'pub-2229349785904510':null;
 if(publisherId){
-  if(!/^pub-[0-9]{16}$/.test(publisherId)) throw Error('Invalid ADSENSE_PUBLISHER_ID: expected pub- followed by 16 digits');
   const f=join(output,'index.html');
   const home=await readFile(f,'utf8');
   await writeFile(f,home.replace(/<meta name="google-adsense-account"[^>]*>/g,'').replace('</head>',`<meta name="google-adsense-account" content="ca-${publisherId}"></head>`));
