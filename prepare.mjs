@@ -3,8 +3,12 @@ import { addToolGuides } from './tool-guides.mjs';
 import {build} from 'esbuild';import {mkdir,cp,readdir,readFile,writeFile} from 'node:fs/promises';import {join} from 'node:path';
 const output='dist';await mkdir(output,{recursive:true});for(const e of await readdir('.',{withFileTypes:true})){if(e.name==='assets'||(e.isDirectory()&&!['node_modules','dist','.git','.vercel'].includes(e.name))||['index.html','robots.txt','sitemap.xml','404.html','1a2aa9869a74b44ca4b9ad1ae53cd165.txt','google479d07a73cf8816c.html','vercel.json'].includes(e.name))await cp(e.name,join(output,e.name),{recursive:true});}
 const v=join(output,'assets','vendor');await mkdir(v,{recursive:true});await build({stdin:{contents:'import JSZip from "jszip";export default JSZip;',resolveDir:process.cwd()},bundle:true,format:'esm',platform:'browser',minify:true,outfile:join(v,'zip.mjs')});await build({stdin:{contents:'export * from "pdf-lib";',resolveDir:process.cwd()},bundle:true,format:'esm',platform:'browser',minify:true,outfile:join(v,'pdf-lib.mjs')});await build({stdin:{contents:'import QRCode from "qrcode";export default QRCode;',resolveDir:process.cwd()},bundle:true,format:'esm',platform:'browser',minify:true,outfile:join(v,'qr.mjs')});for(const f of ['pdf.mjs','pdf.worker.mjs'])await cp(join('node_modules/pdfjs-dist/build',f),join(v,f));for(const d of ['cmaps','standard_fonts'])await cp(join('node_modules/pdfjs-dist',d),join(v,d),{recursive:true});
+// Index only intentional language routes; leave the other size alternatives consolidated.
+const hindi50='hi/compress-image-to-50kb';
+const english50='compress-image-to-50kb';
+const publicRoutes=[...(await readdir(output,{withFileTypes:true})).filter(e=>e.isDirectory()&&e.name!=='assets').map(e=>e.name),hindi50];
 // Set SITE_URL to the final production origin (not a temporary preview). Vercel's production URL is a fallback.
-const raw=process.env.SITE_URL||'https://toolnova-nine.vercel.app';if(raw){const origin=new URL(raw).origin;const routes=[];for(const e of await readdir(output,{withFileTypes:true})){if(!e.isDirectory()||e.name==='assets')continue;const f=join(output,e.name,'index.html');let s;try{s=await readFile(f,'utf8')}catch{continue;}const parent=["compress-image-to-20kb","resize-image-150x150","resize-image-1200x628"].includes(e.name)?e.name:/^compress-image-to-\d+kb$/.test(e.name)?'compress-image':/^resize-image-\d+x\d+$/.test(e.name)?'resize-image':e.name;if(parent===e.name)routes.push('/'+e.name+'/');s=s.replace(/<link rel="canonical"[^>]*>/g,'').replace('</head>',`<link rel="canonical" href="${origin}/${parent}/"></head>`);await writeFile(f,s);}let home=await readFile(join(output,'index.html'),'utf8');await writeFile(join(output,'index.html'),home.replace(/<link rel="canonical"[^>]*>/g,'').replace('</head>',`<link rel="canonical" href="${origin}/"></head>`));await writeFile(join(output,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/',...routes.sort()].map(r=>`<url><loc>${origin}${r}</loc></url>`).join('')+'</urlset>');await writeFile(join(output,'robots.txt'),`User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);}else console.log('SITE_URL is not set; sitemap and canonical URLs deferred.');
+const raw=process.env.SITE_URL||'https://toolnova-nine.vercel.app';if(raw){const origin=new URL(raw).origin;const routes=[];for(const route of publicRoutes){const f=join(output,route,'index.html');let s;try{s=await readFile(f,'utf8')}catch{continue;}const parent=["compress-image-to-20kb",english50,"resize-image-150x150","resize-image-1200x628"].includes(route)?route:/^compress-image-to-\d+kb$/.test(route)?'compress-image':/^resize-image-\d+x\d+$/.test(route)?'resize-image':route;if(parent===route)routes.push('/'+route+'/');s=s.replace(/<link rel="canonical"[^>]*>/g,'').replace('</head>',`<link rel="canonical" href="${origin}/${parent}/"></head>`);await writeFile(f,s);}let home=await readFile(join(output,'index.html'),'utf8');await writeFile(join(output,'index.html'),home.replace(/<link rel="canonical"[^>]*>/g,'').replace('</head>',`<link rel="canonical" href="${origin}/"></head>`));await writeFile(join(output,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/',...routes.sort()].map(r=>`<url><loc>${origin}${r}</loc></url>`).join('')+'</urlset>');await writeFile(join(output,'robots.txt'),`User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);}else console.log('SITE_URL is not set; sitemap and canonical URLs deferred.');
 
 // Optional Search Console ownership meta tag. Never use an API token here.
 const verification=process.env.GOOGLE_SITE_VERIFICATION;if(verification){if(!/^[A-Za-z0-9_-]+$/.test(verification))throw Error('Invalid Search Console verification value');let f=join(output,'index.html');let s=await readFile(f,'utf8');await writeFile(f,s.replace('</head>',`<meta name="google-site-verification" content="${verification}"></head>`));}
@@ -25,7 +29,7 @@ await addToolGuides(output);
  const publicOrigin=new URL(process.env.SITE_URL||'https://toolnova-nine.vercel.app').origin;
  const guideGroups=[['Image tools',['compress-image','compress-image-to-20kb','resize-image','resize-image-150x150','image-converter','jpg-to-png','png-to-webp','webp-to-jpg']],['PDF tools',['jpg-to-pdf','pdf-to-jpg','merge-pdf','split-pdf','rotate-pdf','compress-pdf']],['Application and text tools',['signature-resizer','passport-photo-maker','resume-builder','qr-code-generator','json-formatter','hi']]];
  const esc=s=>s.replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
- const pages=['',...(await readdir(output,{withFileTypes:true})).filter(e=>e.isDirectory()&&e.name!=='assets').map(e=>e.name)];
+ const pages=['',...publicRoutes];
  const info=new Map();
  for(const route of pages){
    const file=join(output,route,'index.html');let html;try{html=await readFile(file,'utf8')}catch{continue;}
@@ -43,6 +47,15 @@ await addToolGuides(output);
          {"@type":"ListItem",position:2,name:h1,item:url}
        ]};
        html=html.replace('</head>',`<script type="application/ld+json">${JSON.stringify(crumbs).replace(/</g,'\\u003c')}</script></head>`);
+     }
+   }
+   if(route===english50||route===hindi50){
+     const bilingual=[['en',english50],['hi',hindi50],['x-default',english50]].map(([language,target])=>
+       '<link rel="alternate" hreflang="'+language+'" href="'+publicOrigin+'/'+target+'/">').join('');
+     html=html.replace('</head>',bilingual+'</head>');
+     if(!html.includes('"@type":"WebApplication"')&&!html.includes('"@type": "WebApplication"')){
+       const tool={"@context":"https://schema.org","@type":"WebApplication",name:route===hindi50?"फोटो 50 KB कंप्रेसर":"50 KB JPG Photo Compressor",url:publicOrigin+'/'+route+'/',applicationCategory:"UtilitiesApplication",operatingSystem:"Any",inLanguage:route===hindi50?"hi":"en",offers:{"@type":"Offer",price:0,priceCurrency:"INR"}};
+       html=html.replace('</head>','<script type="application/ld+json">'+JSON.stringify(tool).replace(/</g,'\\u003c')+'</script></head>');
      }
    }
    html=addPracticalGuide(polishPage(html,route),route);

@@ -136,4 +136,27 @@ try{
  assert.match(await page.locator('#before-size').innerText(),/bytes/);
  assert.match(await page.locator('#after-size').innerText(),/B/);
  console.log('PASS preset resize before/after and preview');
+ const routes=['/compress-image-to-50kb/','/hi/compress-image-to-50kb/'];
+ for(const [i,route] of routes.entries()){
+  await page.goto(base+route);
+  assert.equal(await page.locator('html').getAttribute('lang'),i?'hi':'en');
+  assert.equal(await page.locator('#target').inputValue(),'50');
+  assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://toolnova-nine.vercel.app'+route);
+  for(const [j,lang] of ['en','hi'].entries()){
+   assert.equal(await page.locator('link[rel=alternate][hreflang='+lang+']').getAttribute('href'),'https://toolnova-nine.vercel.app'+routes[j]);
+  }
+  assert.equal(await page.locator('link[rel=alternate][hreflang=x-default]').getAttribute('href'),'https://toolnova-nine.vercel.app'+routes[0]);
+  assert.ok(sitemap.includes('https://toolnova-nine.vercel.app'+route));
+  await page.locator('#file').setInputFiles(file);
+  await page.locator('#run').click();
+  await page.locator('#download').waitFor({state:'visible'});
+  const jpg=await checkDownload(page.locator('#download'));
+  assert.equal(jpg.subarray(0,2).toString('hex'),'ffd8');
+  assert.ok(jpg.length<=50000);
+  assert.equal(await page.locator('#output-preview').isVisible(),true);
+ }
+ await page.goto(base+'/compress-image-to-100kb/');
+ assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://toolnova-nine.vercel.app/compress-image/');
+ console.log('PASS 50 KB English/Hindi pages, strict byte limit, reciprocal alternates and preserved other preset canonicals');
+
 }finally{await browser.close();await new Promise(r=>server.close(r));}
