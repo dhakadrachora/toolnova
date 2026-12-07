@@ -17,7 +17,7 @@
 .size-compare>div{padding:.6rem;border:1px solid #ccd7ec;border-radius:.65rem}
 .size-compare dt{font-weight:700}.size-compare dd{margin:.2rem 0 0;overflow-wrap:anywhere}
 
-.tool-search { margin:0; }
+.tool-search { margin:0 0 clamp(1.15rem,3vw,1.65rem); }
 .tool-primary .glyph svg { display:block; }
 .local-file-note{display:flex;align-items:center;gap:.5rem;color:#28534c;font-size:.88rem;margin:.35rem 0 .75rem;line-height:1.5}
 .local-file-note svg{flex:none}
@@ -26,3 +26,5 @@
 .file-preview:has(>img.hidden){display:none}
 .application-guide li{margin:.5em 0}
 .application-guide h3{margin-top:1.35rem}
+
+.tool-start-tag{display:inline-block;padding:.22rem .55rem;margin:.05rem 0 .35rem;border-radius:999px;background:#dfeaff;color:#174184;font-size:.74rem;font-weight:700;line-height:1.25;letter-spacing:.01em}

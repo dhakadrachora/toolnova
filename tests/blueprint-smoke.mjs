@@ -34,6 +34,15 @@ try{
  assert.equal(await page.locator('#core-tools .tile').filter({has:page.locator('a[href="/word-counter/"]')}).count(),1);
  assert.equal(await page.locator('#core-tools .tile').filter({has:page.locator('a[href="/json-formatter/"]')}).count(),1);
  assert.equal(await page.locator('#exam-presets').count(),1);
+ const presetLinks=await page.locator('#exam-presets a').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
+ assert.equal(new Set(presetLinks).size,presetLinks.length);
+ assert.ok(presetLinks.includes('/compress-image-to-20kb/'));
+ assert.ok(presetLinks.includes('/resize-image-1200x628/'));
+ const recommended=await page.locator('#core-tools .tile').filter({has:page.locator('.tool-start-tag')}).locator('a.tool-primary').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
+ assert.deepEqual(recommended,['/compress-image/','/signature-resizer/']);
+ const gap=await page.locator('#tool-search').evaluate(el=>parseFloat(getComputedStyle(el).marginBottom));
+ assert.ok(gap>=18);
+
  assert.equal(await page.locator('#quick-tools').count(),0);
  assert.ok((await page.locator('#form-guide').locator('..').innerText()).trim().split(/\s+/).length>=300);
  await page.locator('#search').fill('20 KB');
