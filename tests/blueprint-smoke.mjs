@@ -18,30 +18,41 @@ const server=createServer(async (req,res)=>{
  }catch{res.statusCode=404;res.end('Not found');}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const base='http://127.0.0.1:'+server.address().port;
-const browser=await chromium.launch({headless:true, ...(process.env.TOOLNOVA_CHROMIUM ? {executablePath:process.env.TOOLNOVA_CHROMIUM} : {})});
-const page=await browser.newPage({viewport:{width:390,height:844}});
+const base=process.env.TOOLNOVA_TEST_ORIGIN||'http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({headless:true, ...(process.env.TOOLNOVA_TEST_ORIGIN&&process.env.HTTPS_PROXY?{proxy:{server:process.env.HTTPS_PROXY}}:{}), ...(process.env.TOOLNOVA_CHROMIUM ? {executablePath:process.env.TOOLNOVA_CHROMIUM} : {})});
+const page=await browser.newPage({ignoreHTTPSErrors:!!process.env.TOOLNOVA_TEST_ORIGIN,viewport:{width:390,height:844}});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const checkDownload = locator => locator.evaluate(async a=>Array.from(new Uint8Array(await (await fetch(a.href)).arrayBuffer()))).then(Buffer.from);
 const fixture=async (id,width)=>{const doc=await PDFDocument.create();doc.addPage([width,400]).drawText(id);doc.addPage([width,380]).drawText(id+' page two');return {name:id+'.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())};};
 try{
  await page.goto(base+'/');
- assert.equal(await page.locator('#core-tools .tile:visible').count(),14);
+ assert.equal(await page.locator('#core-tools .tile:visible').count(),15);
  assert.equal(await page.locator('#noresults').isVisible(),false);
+ assert.equal(await page.locator('header a[href="/about/"]').count(),1);
+ assert.equal(await page.locator('header a[href="/contact/"]').count(),1);
+ assert.equal(await page.locator('#core-tools .tile svg').count(),15);
+ assert.equal(await page.locator('#core-tools .tile').filter({has:page.locator('a[href="/word-counter/"]')}).count(),1);
+ assert.equal(await page.locator('#core-tools .tile').filter({has:page.locator('a[href="/json-formatter/"]')}).count(),1);
+ assert.equal(await page.locator('#exam-presets').count(),1);
+ assert.equal(await page.locator('#quick-tools').count(),0);
+ assert.ok((await page.locator('#form-guide').locator('..').innerText()).trim().split(/\s+/).length>=300);
  await page.locator('#search').fill('20 KB');
  assert.equal(await page.locator('#core-tools .tile:visible').count(),1);
+ const current=page.url();await page.locator('#search').press('Enter');assert.equal(page.url(),current);assert.equal(await page.locator('#search').inputValue(),'20 KB');
  await page.locator('#search').fill('not-a-tool-c19');
  assert.equal(await page.locator('#noresults').isVisible(),true);
  await page.locator('#search').fill('');
  await page.getByRole('button',{name:'PDF Tools',exact:true}).click();
  assert.equal(await page.locator('#core-tools .tile:visible').count(),4);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
- console.log('PASS compact 14-tool home, mobile, category/search/empty state');
+ console.log('PASS compact 15-tool home, mobile, category/search/empty state');
 
  const image = await page.evaluate(()=>{const c=document.createElement('canvas');c.width=480;c.height=240;const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,480,240);g.fillStyle='black';g.font='42px Arial';g.fillText('Test signature',30,120);return c.toDataURL('image/png').split(',')[1];});
  const file={name:'test-signature.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')};
  await page.goto(base+'/compress-image-to-20kb/');
  assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://toolnova-nine.vercel.app/compress-image-to-20kb/');
+ assert.match(await page.locator('.local-file-note').innerText(),/not uploaded/);
+ const requests=[];const record=req=>requests.push(req.method());page.on('request',record);
  await page.locator('#file').setInputFiles(file);
  await page.locator('#run').click();
  await page.locator('#download').waitFor({state:'visible'});
@@ -50,6 +61,10 @@ try{
  assert.ok(bytes.length<=20480);
  assert.match(await page.locator('#before-size').innerText(),/bytes/);
  assert.match(await page.locator('#after-size').innerText(),/bytes/);
+ assert.equal(await page.locator('#preview').isVisible(),true);
+ assert.equal(await page.locator('#output-preview').isVisible(),true);
+ assert.notEqual(await page.locator('#preview').getAttribute('src'),await page.locator('#output-preview').getAttribute('src'));
+ assert.ok(!requests.some(x=>x==='POST'||x==='PUT'));page.off('request',record);
  console.log('PASS live-format JPG, 20 KB ceiling, before/after byte counts, existing Google canonical');
 
  await page.goto(base+'/signature-resizer/');
@@ -59,7 +74,7 @@ try{
  await page.locator('#file').setInputFiles(file);
  await page.locator('#run').click();
  await page.locator('#download').waitFor({state:'visible'});
- const dim=await page.locator('#preview').evaluate(i=>[i.naturalWidth,i.naturalHeight]);
+ const dim=await page.locator('#output-preview').evaluate(async i=>{await i.decode();return [i.naturalWidth,i.naturalHeight];});
  assert.deepEqual(dim,[140,60]);
  bytes=await checkDownload(page.locator('#download'));
  assert.ok(bytes.length<=20000);
@@ -105,4 +120,11 @@ try{
  assert.equal(crumbs?.itemListElement?.at(-1)?.item,'https://toolnova-nine.vercel.app/pdf-to-jpg/');
  assert.deepEqual(errors,[]);
  console.log('PASS sitemap, robots and breadcrumbs; no browser script errors');
+ await page.goto(base+'/resize-image-150x150/');
+ await page.locator('#file').setInputFiles(file);
+ await page.locator('#go').click();
+ await page.locator('#outimg').waitFor({state:'visible'});
+ assert.match(await page.locator('#before-size').innerText(),/bytes/);
+ assert.match(await page.locator('#after-size').innerText(),/B/);
+ console.log('PASS preset resize before/after and preview');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

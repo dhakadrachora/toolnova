@@ -2,13 +2,6 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const guides = {
-  "": [
-    "Free tools for everyday files",
-    "ToolNova brings together free online tools for editing images, preparing documents and formatting text. Start with the image compressor, browse the PDF tools, or use the Hindi guide. No account is needed for these tools.",
-    "compress-image",
-    "jpg-to-pdf",
-    "hi"
-  ],
   "compress-image": [
     "How to reduce image size in KB",
     "Use this free online photo compressor to reduce the file size of a JPG. Set a maximum size in KB, then check the downloaded image for clarity. Use a preset for 10, 15, 20, 25, 30, 50, 100 or 200 KB if your upload has a specific limit.",
