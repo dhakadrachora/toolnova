@@ -100,7 +100,9 @@ try{
  assert.ok(sitemap.includes('https://toolnova-nine.vercel.app/hi/'));
  assert.ok(sitemap.includes('https://toolnova-nine.vercel.app/terms/'));
  assert.ok((await (await page.request.get(base+'/robots.txt')).text()).includes('https://toolnova-nine.vercel.app/sitemap.xml'));
- assert.equal(await page.locator('script[type="application/ld+json"]').filter({hasText:'BreadcrumbList'}).count(),1);
+ const rich=await page.locator('script[type="application/ld+json"]').allTextContents();
+ const crumbs=rich.map(x=>JSON.parse(x)).find(x=>x['@type']==='BreadcrumbList');
+ assert.equal(crumbs?.itemListElement?.at(-1)?.item,'https://toolnova-nine.vercel.app/pdf-to-jpg/');
  assert.deepEqual(errors,[]);
  console.log('PASS sitemap, robots and breadcrumbs; no browser script errors');
 }finally{await browser.close();await new Promise(r=>server.close(r));}
