@@ -1,3 +1,4 @@
+import { polishPage, addPracticalGuide } from './page-polish.mjs';
 import { addToolGuides } from './tool-guides.mjs';
 import {build} from 'esbuild';import {mkdir,cp,readdir,readFile,writeFile} from 'node:fs/promises';import {join} from 'node:path';
 const output='dist';await mkdir(output,{recursive:true});for(const e of await readdir('.',{withFileTypes:true})){if(e.name==='assets'||(e.isDirectory()&&!['node_modules','dist','.git','.vercel'].includes(e.name))||['index.html','robots.txt','sitemap.xml','404.html','1a2aa9869a74b44ca4b9ad1ae53cd165.txt','google479d07a73cf8816c.html','vercel.json'].includes(e.name))await cp(e.name,join(output,e.name),{recursive:true});}
@@ -44,6 +45,7 @@ await addToolGuides(output);
        html=html.replace('</head>',`<script type="application/ld+json">${JSON.stringify(crumbs).replace(/</g,'\\u003c')}</script></head>`);
      }
    }
+   html=addPracticalGuide(polishPage(html,route),route);
    await writeFile(file,html);
    info.set(route,{title,description,url});
  }

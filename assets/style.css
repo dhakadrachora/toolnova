@@ -16,3 +16,13 @@
 .size-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:1rem 0}
 .size-compare>div{padding:.6rem;border:1px solid #ccd7ec;border-radius:.65rem}
 .size-compare dt{font-weight:700}.size-compare dd{margin:.2rem 0 0;overflow-wrap:anywhere}
+
+.tool-search { margin:0; }
+.tool-primary .glyph svg { display:block; }
+.local-file-note{display:flex;align-items:center;gap:.5rem;color:#28534c;font-size:.88rem;margin:.35rem 0 .75rem;line-height:1.5}
+.local-file-note svg{flex:none}
+.file-preview{margin:.7rem 0}
+.file-preview figcaption{font-size:.85rem;color:var(--muted,#42516c);font-weight:650;margin-bottom:.4rem}
+.file-preview:has(>img.hidden){display:none}
+.application-guide li{margin:.5em 0}
+.application-guide h3{margin-top:1.35rem}
