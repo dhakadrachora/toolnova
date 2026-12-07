@@ -1,5 +1,7 @@
 name: Tool smoke tests
 on:
+  pull_request:
+    branches: [main]
   push:
     paths:
       - '.github/workflows/tool-smoke-test.yml'
@@ -72,3 +74,6 @@ jobs:
           }finally{await browser.close();server.close();}
           assert.deepEqual(failures,[]);
           JS
+
+      - name: Test search, exam presets, PDF ordering and ZIP output
+        run: node tests/blueprint-smoke.mjs
