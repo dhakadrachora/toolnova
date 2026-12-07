@@ -1,1 +1,1 @@
-{"name":"toolnova-web-tools","version":"2.0.0","private":true,"scripts":{"build":"node prepare.mjs"},"dependencies":{"pdf-lib":"1.17.1","pdfjs-dist":"4.10.38","qrcode":"1.5.4","esbuild":"0.25.0"}}
+{"name":"toolnova-web-tools","version":"2.0.0","private":true,"scripts":{"build":"node prepare.mjs"},"dependencies":{"pdf-lib":"1.17.1","pdfjs-dist":"4.10.38","qrcode":"1.5.4","esbuild":"0.25.0","jszip":"3.10.1"}}
