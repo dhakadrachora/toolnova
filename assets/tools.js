@@ -29,7 +29,13 @@ if(kind==='words'){const t=$('#words');const calc=()=>{let v=t.value;$('#wordcou
    if(show){n++;if(e.classList.contains('directory-link'))extra++;}
   }
   const directory=$('#extra-tools');if(directory){directory.classList.toggle('hidden',!extra);if(q||active!=='All')directory.open=extra>0;}
-  $('#noresults')?.classList.toggle('hidden',n!==0);
+  const noResults=$('#noresults');
+  if(noResults){
+   const showEmpty=Boolean(q)&&n===0;
+   noResults.hidden=!showEmpty;
+   noResults.classList.toggle('hidden',!showEmpty);
+   noResults.textContent=showEmpty?'No tools found. Try another search.':'';
+  }
  };
  $('#search').addEventListener('input',filter);
  $('#tool-search')?.addEventListener('submit',event=>{event.preventDefault();filter();});

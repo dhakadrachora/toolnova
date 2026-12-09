@@ -28,6 +28,9 @@ try{
  await page.goto(base+'/');
  assert.equal(await page.locator('#core-tools .tile:visible').count(),15);
  assert.equal(await page.locator('#noresults').isVisible(),false);
+ assert.equal(await page.locator('#noresults').textContent(),'');
+ await page.locator('#search').fill('   ');
+ assert.equal(await page.locator('#noresults').textContent(),'');
  assert.equal(await page.locator('header a[href="/about/"]').count(),1);
  assert.equal(await page.locator('header a[href="/contact/"]').count(),1);
  assert.equal(await page.locator('#core-tools .tile svg').count(),15);
@@ -50,7 +53,13 @@ try{
  const current=page.url();await page.locator('#search').press('Enter');assert.equal(page.url(),current);assert.equal(await page.locator('#search').inputValue(),'20 KB');
  await page.locator('#search').fill('not-a-tool-c19');
  assert.equal(await page.locator('#noresults').isVisible(),true);
+ assert.equal(await page.locator('#noresults').textContent(),'No tools found. Try another search.');
+ await page.locator('#search').fill('signature');
+ assert.equal(await page.locator('#noresults').isVisible(),false);
+ assert.equal(await page.locator('#noresults').textContent(),'');
  await page.locator('#search').fill('');
+ assert.equal(await page.locator('#noresults').isVisible(),false);
+ assert.equal(await page.locator('#noresults').textContent(),'');
  await page.getByRole('button',{name:'PDF Tools',exact:true}).click();
  assert.equal(await page.locator('#core-tools .tile:visible').count(),4);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
