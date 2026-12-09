@@ -165,7 +165,8 @@ try{
   assert.equal(await page.locator('#output-preview').isVisible(),true);
  }
  await page.goto(base+'/compress-image-to-100kb/');
- assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://toolnova-nine.vercel.app/compress-image/');
- console.log('PASS 50 KB English/Hindi pages, strict byte limit, reciprocal alternates and preserved other preset canonicals');
+ assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://toolnova-nine.vercel.app/compress-image-to-100kb/');
+ assert.ok(sitemap.includes('https://toolnova-nine.vercel.app/compress-image-to-100kb/'));
+ console.log('PASS 50 KB English/Hindi pages, strict byte limit, reciprocal alternates and self-canonical 100 KB preset');
 
 }finally{await browser.close();await new Promise(r=>server.close(r));}
