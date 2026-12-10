@@ -71,7 +71,41 @@ function newFAQ(route,name,desc) {
   return [[`What does ${name} do?`,desc]];
 }
 
+
+const targetedGuides = {
+  'base64-encoder': {
+    title:'Base64 Encoder Online for UTF-8 Text | ToolNova',
+    description:'Encode UTF-8 text to standard Base64 in your browser. Copy the encoded string and learn when to use Base64, including its limitations.',
+    summary:'Convert plain text, including Hindi and other Unicode characters, into standard Base64. Paste the text, select Process, and copy the encoded result. The browser performs the conversion locally. Base64 changes the representation of data; it does not encrypt, anonymize, or compress your text.',
+    guide:'<h2>How does Base64 encoding work?</h2><p>Base64 represents bytes using a set of 64 printable characters. The encoder first converts text into UTF-8 bytes, then encodes those bytes. For example, the five ASCII letters Hello become SGVsbG8=, an eight-character string. The equals sign is padding, not part of the original text.</p><h2>When should you use this encoder?</h2><p>Use it for test data, text fields that require Base64, or debugging a small sample of an API payload. Check the receiving system first: some interfaces require URL-safe Base64 instead of the standard alphabet used here. This tool accepts text rather than arbitrary binary files.</p><h2>Does Base64 keep a password secret?</h2><p>No. Anyone who has the encoded string can decode it. Do not treat encoding as encryption, password hashing, or access control. For sensitive information use an appropriate security mechanism, not Base64.</p><h2>How can you check the result?</h2><p>Copy the encoded value into the <a href="/base64-decoder/">Base64 Decoder</a> and compare the decoded text with the original, including spaces and line breaks. Base64 typically needs four output characters for each three input bytes, so it generally increases the size rather than reducing it. For URL query components use the appropriate URL encoding instead.</p>'
+  },
+  'base64-decoder': {
+    title:'Base64 Decoder Online to UTF-8 Text | ToolNova',
+    description:'Decode standard Base64 strings into readable UTF-8 text locally in your browser. Check encoded samples and copy the result without signing up.',
+    summary:'Turn a standard Base64 string back into readable UTF-8 text. Paste the encoded string, select Process, and copy the output. Invalid input or bytes that are not valid UTF-8 may produce an error. This decoder is for text and does not open arbitrary encoded binary files.',
+    guide:'<h2>What does a Base64 decoder do?</h2><p>It reverses Base64 encoding by recovering bytes from printable characters and interpreting those bytes as UTF-8 text. For example, SGVsbG8= decodes to Hello. The original can contain Unicode characters, not just English letters, if it was encoded as UTF-8.</p><h2>Why is an encoded string rejected?</h2><p>Check that the input is actually standard Base64 and that you copied the whole string. A data URL can contain a prefix such as data:text/plain;base64, which is not part of the encoded payload. A URL-safe variant may use different characters. This decoder also rejects bytes that are not valid UTF-8 text, such as many encoded image files.</p><h2>Can decoding execute the original text?</h2><p>No. The result is displayed as text in the output field. Treat unexpected scripts, commands, or links as untrusted data rather than executing them. Do not paste decoded secrets into public websites or messages.</p><h2>How do you verify a round trip?</h2><p>Start with a short known sample, encode it using the <a href="/base64-encoder/">Base64 Encoder</a>, and decode the output here. Compare punctuation, spaces and Unicode characters. If a receiving system expects a particular representation, check its documentation rather than assuming every Base64 variant is interchangeable.</p>'
+  },
+  'blur-image': {
+    title:'Blur Image Online with Adjustable Photo Blur | ToolNova',
+    description:'Blur a whole photo in your browser with an adjustable 0 to 20 pixel filter. Preview the result and download a separate edited image without signing up.',
+    summary:'Apply adjustable blur across an entire photo using a browser-based image filter. Choose an image, set the blur amount from 0 to 20, process it and inspect the preview before downloading. Keep your original file. This tool is not designed for selective redaction or face detection.',
+    guide:'<h2>How do you blur a photo?</h2><p>Choose a supported image from your device. Move the Amount slider to set the blur strength, then select Process. Start with a small value such as 4 and compare the result with the original. Increase the value if you need a softer appearance. Download the result only when it looks right.</p><h2>Does this tool blur one face or the whole image?</h2><p>The filter applies across the entire image. It does not detect faces or let you select a rectangular region. It can help soften a background-style image or create a visual effect, but it is not a targeted face-blurring editor.</p><h2>Is blur safe for hiding confidential information?</h2><p>Do not rely on blur to permanently conceal names, document numbers, faces or other sensitive details. Use an opaque redaction or remove the sensitive region entirely, then inspect the exported copy. Blurring alone can leave information recognizable.</p><h2>What should you check after downloading?</h2><p>Open the result in an image viewer and check its appearance, dimensions and file size. The amount describes a filter strength, not a target file size. If the destination requires a smaller image, use the <a href="/compress-image/">image compressor</a> separately. If it specifies dimensions, use the <a href="/resize-image/">image resizer</a>. Preserve the unedited original so you can try different settings later.</p>'
+  },
+  'about': {
+    guide:'<h2>Is ToolNova an official government service?</h2><p>No. ToolNova is an independent browser utility website. Always check the current instructions on the official application portal before submitting a photo, signature or document.</p><h2>How do you report a problem with a tool?</h2><p>Use the <a href="/contact/">contact page</a> to describe the tool, browser, input format and what went wrong. Avoid sending sensitive documents or passwords. Keep the original file and describe the error without including private data.</p>'
+  }
+};
+function improveTargetedPage(html,route) {
+  const item=targetedGuides[route];
+  if(!item)return html;
+  if(item.title)html=html.replace(/<title>[\s\S]*?<\/title>/i,'<title>'+encode(item.title)+'</title>');
+  if(item.description)html=html.replace(/<meta name="description" content="[^"]*">/i,'<meta name="description" content="'+encode(item.description)+'">');
+  if(item.summary)html=html.replace(/<p class="muted">[\s\S]*?<\/p>/,'<p class="muted">'+encode(item.summary)+'</p>');
+  return html.replace('</main>','<section class="panel application-guide">'+item.guide+'</section></main>');
+}
+
 export function applySeoHead(html,route,origin,available) {
+  html=improveTargetedPage(html,route);
   const url=identifier(origin,route);
   const title=plain(html.match(/<title>([\s\S]*?)<\/title>/i)?.[1]??'');
   const desc=plain(html.match(/<meta name="description" content="([^"]*)"/i)?.[1]??'');
@@ -98,11 +132,12 @@ export function applySeoHead(html,route,origin,available) {
       const label=plain(match[2].match(/<h3[^>]*>([\s\S]*?)<\/h3>/i)?.[1]??match[2]);
       if(label)labeled.set(path,label);
     }
-    const website={'@type':'WebSite','@id':origin+'/#website',name:'ToolNova',url,description:desc,inLanguage:['en','hi'],subjectOf:{'@id':origin+'/about/#about'}};
+    const org={'@type':'Organization','@id':origin+'/#organization',name:'ToolNova',url:origin+'/',logo:origin+'/assets/social-card.png'};
+    const website={'@type':'WebSite','@id':origin+'/#website',name:'ToolNova',url,description:desc,inLanguage:['en','hi'],publisher:{'@id':org['@id']},subjectOf:{'@id':origin+'/about/#about'}};
     const list={'@type':'ItemList','@id':url+'#tools',name:'ToolNova tools and presets',numberOfItems:labeled.size,
       itemListElement:[...labeled].map(([path,label],i)=>({'@type':'ListItem',position:i+1,name:label,url:identifier(origin,path)}))};
     const collection={'@type':'CollectionPage','@id':url+'#collection',name,title,url,description:desc,isPartOf:{'@id':website['@id']},mainEntity:{'@id':list['@id']}};
-    head+=schema({'@context':'https://schema.org','@graph':[website,collection,list]});
+    head+=schema({'@context':'https://schema.org','@graph':[org,website,collection,list]});
   } else if(isTool(route)){
     let faqs=matchingFAQ(html);
     if(!faqs.length){
