@@ -1,4 +1,5 @@
-import { readdir } from 'node:fs/promises';
+import { readdir, mkdir, writeFile } from 'node:fs/promises';
+import { crc32, deflateSync } from 'node:zlib';
 import { join } from 'node:path';
 
 export const robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
@@ -17,7 +18,31 @@ const plain = s => decode(s.replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').trim();
 const schema = obj => '<script type="application/ld+json">'+JSON.stringify(obj).replace(/</g,'\\u003c')+'</script>';
 const identifier = (origin,route) => origin+(route?'/'+route+'/':'/');
 
+
+// Generate a real 1200 × 630 PNG for social sharing using only Node built-ins.
+async function writeSocialCard(root) {
+  const width=1200,height=630;
+  const raw=Buffer.alloc((width*3+1)*height);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const i=y*(width*3+1)+1+x*3;
+    const tile=x>=440&&x<760&&y>=155&&y<475;
+    const glyph=(x>=505&&x<695&&y>=228&&y<270)||(x>=577&&x<623&&y>=270&&y<402);
+    const c=glyph?[37,79,232]:tile?[255,255,255]:[37,79,232];
+    raw[i]=c[0];raw[i+1]=c[1];raw[i+2]=c[2];
+  }
+  const chunk=(name,data)=>{
+    const type=Buffer.from(name,'ascii'), length=Buffer.alloc(4), crc=Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    crc.writeUInt32BE(crc32(Buffer.concat([type,data])));
+    return Buffer.concat([length,type,data,crc]);
+  };
+  const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(width,0);ihdr.writeUInt32BE(height,4);ihdr[8]=8;ihdr[9]=2;
+  await mkdir(join(root,'assets'),{recursive:true});
+  await writeFile(join(root,'assets','social-card.png'),Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),chunk('IDAT',deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]));
+}
+
 export async function publicPages(root, route='') {
+  if(!route) await writeSocialCard(root);
   const entries=await readdir(join(root,route),{withFileTypes:true});
   const pages=entries.some(e=>e.isFile()&&e.name==='index.html')?[route]:[];
   for(const e of entries) if(e.isDirectory()&&!e.name.startsWith('.')&&!['assets','tests','node_modules','dist'].includes(e.name))
@@ -54,7 +79,7 @@ export function applySeoHead(html,route,origin,available) {
   if(!title||!desc||!name)throw Error('Missing SEO content: '+route);
   const lang=(route==='hi'||route.startsWith('hi/'))?'hi':'en';
   let head='<link rel="canonical" href="'+encode(url)+'"><meta name="robots" content="'+robots+'">';
-  for(const [key,value] of Object.entries({'og:site_name':'ToolNova','og:title':title,'og:description':desc,'og:url':url,'og:type':'website','twitter:card':'summary','twitter:title':title,'twitter:description':desc})) {
+  for(const [key,value] of Object.entries({'og:site_name':'ToolNova','og:title':title,'og:description':desc,'og:url':url,'og:type':'website','og:image':origin+'/assets/social-card.png','og:image:width':'1200','og:image:height':'630','og:image:alt':'ToolNova logo','twitter:card':'summary_large_image','twitter:title':title,'twitter:description':desc,'twitter:image':origin+'/assets/social-card.png','twitter:image:alt':'ToolNova logo'})) {
     head+='<meta '+(key.startsWith('og:')?'property':'name')+'="'+key+'" content="'+encode(value)+'">';
   }
   html=html.replace(/<link\b[^>]*\brel="canonical"[^>]*>/gi,'').replace(/<meta\b[^>]*\b(?:name|property)="(?:robots|og:[^"]+|twitter:[^"]+)"[^>]*>/gi,'');
