@@ -199,6 +199,7 @@ const guides = {
   "compress-image-to-100kb": [
     "Compress an image to 100 KB",
     "Set 100 KB as the maximum JPG size, then preview and download the result. It may be smaller than 100 KB. If an application specifies a minimum file size or required dimensions, check those separately.",
+    "resize-image-300x300",
     "resize-image"
   ],
   "compress-image-to-10kb": [
@@ -264,6 +265,7 @@ const guides = {
   "resize-image-100x100": [
     "Resize a photo to 100 × 100 pixels",
     "Set the width to 100 and the height to 100, then check the preview. For images with a different shape, pick crop to fill the frame or contain to preserve the edges. Check the downloaded file size separately if you have an upload limit.",
+    "compress-image-to-300kb",
     "compress-image"
   ],
   "resize-image-1080x1080": [
@@ -293,6 +295,14 @@ const guides = {
   ]
 };
 const questions = {
+  'compress-image-to-300kb': [
+    ['How do I convert a JPG to between 100 and 300 KB?', 'Choose the original photo and set 300 as the maximum. Check the output size before submitting. If the result is below 100 KB, try a higher-resolution original. This tool sets a ceiling and does not pad small files.'],
+    ['Why does a 300 KB photo exceed the upload limit?', 'The 300 setting allows up to 307,200 bytes. If the form caps uploads at 300,000 bytes, enter 292 instead. That limits the JPEG to 299,008 bytes. Check the downloaded file against the exact limit.']
+  ],
+  'resize-image-300x300': [
+    ['Can I resize a picture to 300 × 365 pixels here?', 'Yes. Keep Width at 300, change Height to 365 and select Process. Choose contain to preserve the edges, or crop to fill the portrait frame. Check the preview before downloading.'],
+    ['How can I keep a face centered in a 300 × 300 photo?', 'Start with a photo that has space around the face. Preview the square crop and check the top of the head and chin. If either is clipped, switch to contain or crop the original manually first.']
+  ],
   'compress-image': [
     ['Why did a 20 KB upload fail?', 'Check the downloaded JPG itself. A 20 KB preset sets a maximum and may produce a file below the form’s minimum. Check both limits, the required extension, and the pixel dimensions before uploading.'],
     ['Should I resize or compress first?', 'If the form specifies width and height, resize to those pixels first. Compress the resized file next. The compressor can reduce dimensions when necessary, so recheck width and height after downloading.'],
@@ -362,7 +372,19 @@ export async function addToolGuides(output) {
     const list = links.length
       ? '<ul>' + links.map(target => '<li><a href="/' + target + '/">' + esc(label(target,slug)) + '</a></li>').join('') + '</ul>'
       : '';
-    const pageQuestions = questions[slug] || [];
+    const pageQuestions = [...(questions[slug] || [])];
+    const preset = slug.match(/^compress-image-to-(\d+)kb$/);
+    if (preset && html.includes('id="cap"') && slug !== 'compress-image-to-300kb') {
+      const size = Number(preset[1]);
+      const strict = Math.floor(size * 1000 / 1024);
+      pageQuestions.push([
+        'What if the upload form rejects a ' + size + ' KB JPG?',
+        'Check the byte limit in the form. This preset allows up to ' + (size * 1024).toLocaleString('en-US') + ' bytes. For a strict ' + (size * 1000).toLocaleString('en-US') + '-byte limit, set the maximum to ' + strict + ' KB and check that the result also meets the minimum size.'
+      ]);
+    }
+    const reference = preset
+      ? '<p>For the difference between decimal and binary file sizes, see <a href="https://physics.nist.gov/cuu/Units/binary.html">NIST’s guide to kilobytes and kibibytes</a>.</p>'
+      : '';
     const faq = pageQuestions.length
       ? '<h3>' + (slug === 'hi' ? 'फॉर्म अपलोड से जुड़े सवाल' : 'Application upload questions') + '</h3>' +
         pageQuestions.map(([question, answer]) => '<details><summary>' + esc(question) + '</summary><p>' + esc(answer) + '</p></details>').join('')
@@ -370,7 +392,7 @@ export async function addToolGuides(output) {
     const hindi = pageQuestions.length && slug !== 'hi'
       ? '<p><a href="/hi/" lang="hi">फॉर्म के लिए फोटो, सिग्नेचर और PDF की हिंदी गाइड</a></p>'
       : '';
-    const section = '<section class="panel" aria-labelledby="tool-guide"><h2 id="tool-guide">' + esc(heading) + '</h2><p>' + esc(paragraph) + '</p>' + list + faq + hindi + '</section>';
+    const section = '<section class="panel" aria-labelledby="tool-guide"><h2 id="tool-guide">' + esc(heading) + '</h2><p>' + esc(paragraph) + '</p>' + list + faq + reference + hindi + '</section>';
     html = html.replace('</main>', section + '</main>');
     if (titles[slug]) html = html.replace(/<title>[^<]*<\/title>/, '<title>' + esc(titles[slug]) + '</title>');
     await writeFile(file, html);
