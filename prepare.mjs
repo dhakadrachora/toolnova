@@ -30,7 +30,7 @@ if(publisherId){
 await addToolGuides(output);
 
  // Public AI-readable site guide and social metadata.
- const guideGroups=[['Image tools',['compress-image','compress-image-to-20kb','resize-image','resize-image-150x150','image-converter','jpg-to-png','png-to-webp','webp-to-jpg']],['PDF tools',['jpg-to-pdf','pdf-to-jpg','merge-pdf','split-pdf','rotate-pdf','compress-pdf']],['Application and text tools',['signature-resizer','passport-photo-maker','resume-builder','qr-code-generator','json-formatter','hi']]];
+ const guideGroups=[['Image tools',['compress-image','compress-image-to-20kb','resize-image','resize-image-150x150','image-converter','jpg-to-png','png-to-webp','webp-to-jpg']],['PDF tools',['jpg-to-pdf','pdf-to-jpg','merge-pdf','split-pdf','rotate-pdf','compress-pdf']],['Application and text tools',['cuet-pg-2027-document-checklist','hi/cuet-pg-2027-document-checklist','signature-resizer','passport-photo-maker','resume-builder','qr-code-generator','json-formatter','hi']]];
  const info=new Map();
  for(const route of pages){
    const file=join(output,route,'index.html');let html;try{html=await readFile(file,'utf8')}catch{continue;}
