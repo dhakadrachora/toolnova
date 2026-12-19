@@ -57,6 +57,15 @@ await addToolGuides(output);
  }
  const lines=['# ToolNova','','> Free online image, PDF, application and text tools. Files are processed in the browser; no account is required.','','Official website: '+publicOrigin+'/','','Tools have browser and file size limits. Check official application requirements before submitting generated documents.'];
  for(const [heading,routes] of guideGroups){lines.push('','## '+heading,'');for(const route of routes){const item=info.get(route);if(item)lines.push('- ['+item.title.replace(/ &amp; /g,' & ').replace(/\\| ToolNova$/,'').trim()+']('+item.url+'): '+item.description.replace(/&amp;/g,'&'));}}
+ // Keep the AI-readable tool directory complete and tied to actual built pages.
+ const covered=new Set(guideGroups.flatMap(([,routes])=>routes));
+ lines.push('','## Complete tool directory','');
+ for(const route of pages){
+   if(!route||covered.has(route)||['about','contact','privacy','terms','hi'].includes(route))continue;
+   const item=info.get(route);
+   if(!item)continue;
+   lines.push('- ['+item.title.replace(/\\| ToolNova$/,'').trim()+']('+item.url+'): '+item.description.replace(/&amp;/g,'&'));
+ }
  lines.push('','## More information','','- [All tools]('+publicOrigin+'/)','- [Sitemap]('+publicOrigin+'/sitemap.xml)','- [Privacy]('+publicOrigin+'/privacy/)','- [About]('+publicOrigin+'/about/)','');
  await writeFile(join(output,'llms.txt'),lines.join('\n'));
 
