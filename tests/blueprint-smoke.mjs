@@ -26,7 +26,33 @@ const checkDownload = locator => locator.evaluate(async a=>Array.from(new Uint8A
 const fixture=async (id,width)=>{const doc=await PDFDocument.create();doc.addPage([width,400]).drawText(id);doc.addPage([width,380]).drawText(id+' page two');return {name:id+'.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())};};
 try{
  await page.goto(base+'/');
- assert.equal(await page.locator('#core-tools .tile:visible').count(),15);
+ const visibleHomeTiles=page.locator('#core-tools .tile:visible');
+ const primaryLinks=await visibleHomeTiles.locator('a.tool-primary').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
+ const cuetHindi='/hi/cuet-pg-2027-document-checklist/';
+ const cuetEnglish='/cuet-pg-2027-document-checklist/';
+ assert.equal(await visibleHomeTiles.count(),16);
+ assert.deepEqual(primaryLinks.sort(),[
+  cuetHindi,
+  '/compress-image/',
+  '/resize-image/',
+  '/signature-resizer/',
+  '/passport-photo-maker/',
+  '/jpg-to-png/',
+  '/png-to-webp/',
+  '/webp-to-jpg/',
+  '/merge-pdf/',
+  '/compress-pdf/',
+  '/pdf-to-jpg/',
+  '/jpg-to-pdf/',
+  '/qr-code-generator/',
+  '/resume-builder/',
+  '/word-counter/',
+  '/json-formatter/',
+ ].sort(),'all 15 original tools and the CUET card should be visible');
+ const cuetTile=visibleHomeTiles.filter({has:page.locator('a.tool-primary[href="'+cuetHindi+'"]')});
+ assert.equal(await cuetTile.count(),1);
+ assert.equal(await cuetTile.locator('a[href="'+cuetHindi+'"]').isVisible(),true);
+ assert.equal(await cuetTile.locator('a[href="'+cuetEnglish+'"][hreflang="en"]').isVisible(),true);
  assert.equal(await page.locator('#noresults').isVisible(),false);
  assert.equal(await page.locator('#noresults').textContent(),'');
  await page.locator('#search').fill('   ');
@@ -63,7 +89,7 @@ try{
  await page.getByRole('button',{name:'PDF Tools',exact:true}).click();
  assert.equal(await page.locator('#core-tools .tile:visible').count(),4);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
- console.log('PASS compact 15-tool home, mobile, category/search/empty state');
+ console.log('PASS 15 original home tools plus bilingual CUET, mobile, category/search/empty state');
 
  const image = await page.evaluate(()=>{const c=document.createElement('canvas');c.width=480;c.height=240;const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,480,240);g.fillStyle='black';g.font='42px Arial';g.fillText('Test signature',30,120);return c.toDataURL('image/png').split(',')[1];});
  const file={name:'test-signature.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')};
