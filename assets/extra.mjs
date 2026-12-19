@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id), mode=document.querySelector('script[data-mode]').dataset.mode, val=id=>$(id)?.value, num=id=>Number(val(id));let url;const decimalCap=mode==="cap"&&$("cap")?.dataset?.unit==="decimal",sizeUnit=decimalCap?1000:1024;
+const $=id=>document.getElementById(id), mode=document.querySelector('script[data-mode]').dataset.mode, val=id=>$(id)?.value, num=id=>Number(val(id));let url;const resizeCap=mode==="resize"?$("resize-cap"):null, decimalCap=(mode==="cap"&&$("cap")?.dataset?.unit==="decimal")||Boolean(resizeCap),sizeUnit=decimalCap?1000:1024;
 const textModes=new Set('upper lower title spaces dedupe sort reverse json urlenc urldec b64enc b64dec'.split(' '));
 const pdfModes=new Set(['merge','split','pdfrotate','pdfcompress','pdfjpg']);
 const pdfInputIds=['file','pages','angle','scale','page','all-pages'];
@@ -33,7 +33,24 @@ if(mode==='resize'||mode==='passport'){c=canvas(mode==='passport'?413:num('w'),m
 else if(mode==='crop'){let r=num('ratio');c=canvas(Math.max(1,Math.round(Math.min(w,h*r))),Math.max(1,Math.round(Math.min(h,w/r))));fit(c,i,'crop');}
 else if(mode==='rotate'){let a=num('angle');c=canvas(a===180?w:h,a===180?h:w);let x=c.getContext('2d');x.fillStyle='white';x.fillRect(0,0,c.width,c.height);x.translate(c.width/2,c.height/2);x.rotate(a*Math.PI/180);x.drawImage(i,-w/2,-h/2,w,h);}
 else {c=canvas(w,h);let x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);if(mode==='flip'){x.translate(val('direction')==='horizontal'?w:0,val('direction')==='vertical'?h:0);x.scale(val('direction')==='horizontal'?-1:1,val('direction')==='vertical'?-1:1);}let filters={gray:'grayscale(1)',invert:'invert(1)',sepia:'sepia(1)',blur:`blur(${num('amount')}px)`,bright:`brightness(${num('amount')}%)`,contrast:`contrast(${num('amount')}%)`};if(filters[mode])x.filter=filters[mode];x.drawImage(i,0,0,w,h);}
-output(await blob(c),'toolnova-'+mode+'.jpg');}finally{i.close();}}
+if(resizeCap){
+  const raw=resizeCap.value;
+  if(resizeCap.validity.badInput||(raw!==''&&!/^[0-9]+$/.test(raw)))throw Error('Enter a whole KB limit from 1 to 10000.');
+  const cap=raw===''?null:Number(raw)*1000;
+  if(cap!==null&&(!Number.isSafeInteger(cap)||cap<1000||cap>10000000))throw Error('Enter a whole KB limit from 1 to 10000.');
+  let result=await blob(c);
+  if(cap!==null&&result.size>cap){
+    let lo=.02,hi=.92;
+    result=await blob(c,'image/jpeg',lo);
+    if(result.size>cap)throw Error('Cannot meet this KB limit at the selected dimensions. Try a higher limit or, if allowed, smaller dimensions.');
+    for(let k=0;k<11;k++){
+      const q=(lo+hi)/2, candidate=await blob(c,'image/jpeg',q);
+      if(candidate.size<=cap){result=candidate;lo=q;}else hi=q;
+    }
+  }
+  output(result,'toolnova-'+c.width+'x'+c.height+'.jpg');
+  status('Ready · '+c.width+' × '+c.height+' pixels · '+fileSize(result.size));
+}else output(await blob(c),'toolnova-'+mode+'.jpg');}finally{i.close();}}
 function pageList(v,n){let set=new Set();for(let part of v.split(',')){let m=part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);if(!m)throw Error('Use page numbers like 1,3-5.');let a=+m[1],b=+(m[2]||a);if(a<1||b<a||b>n)throw Error('Page range outside document.');for(let x=a;x<=b;x++)set.add(x-1);}return [...set];}
 let mergeFiles=[];
 function moveFile(from,to){if($('go').disabled||to<0||to>=mergeFiles.length||from===to)return; const [f]=mergeFiles.splice(from,1);mergeFiles.splice(to,0,f);invalidatePdfResult();renderOrder();$('pdf-order').children[to]?.querySelector('button:not(:disabled)')?.focus();}
@@ -46,9 +63,19 @@ if(pdfModes.has(mode))for(const id of pdfInputIds){
     invalidatePdfResult();
   });
 }
-function lockPdfInputs(){
-  if(!pdfModes.has(mode))return ()=>{};
-  const controls=pdfInputIds.map($).filter(Boolean);
+const resizeControlIds=['file','w','h','fit','resize-cap'];
+const resizeButtons=resizeCap?[...$('resize-presets').querySelectorAll('button[data-width][data-height]')]:[];
+if(resizeCap){
+  for(const id of resizeControlIds)$(id).addEventListener(id==='file'||id==='fit'?'change':'input',()=>{
+    resetResult();status('Settings changed. Select Process to create a new image.');
+  });
+  for(const btn of resizeButtons)btn.addEventListener('click',()=>{
+    $('w').value=btn.dataset.width;$('h').value=btn.dataset.height;
+    resetResult();status('Size set to '+btn.dataset.width+' × '+btn.dataset.height+' pixels. Select Process to create the image.');
+  });
+}
+function lockToolInputs(){
+  const controls=pdfModes.has(mode)?pdfInputIds.map($).filter(Boolean):resizeCap?[...resizeControlIds.map($),...resizeButtons]:[];
   const prior=controls.map(control=>control.disabled);
   for(const control of controls)control.disabled=true;
   return ()=>controls.forEach((control,i)=>{control.disabled=prior[i];});
@@ -57,7 +84,7 @@ async function pdf(){let fs=mode==='merge'?mergeFiles.slice():[...$('file').file
 const pdfjs=await import('/assets/vendor/pdf.mjs');pdfjs.GlobalWorkerOptions.workerSrc='/assets/vendor/pdf.worker.mjs';let doc=await pdfjs.getDocument({data:await fs[0].arrayBuffer(),isEvalSupported:false,cMapUrl:'/assets/vendor/cmaps/',cMapPacked:true,standardFontDataUrl:'/assets/vendor/standard_fonts/'}).promise;try{const all=mode==='pdfjpg'&&$('all-pages')?.checked;let zip=null;if(all){const {default:JSZip}=await import('/assets/vendor/zip.mjs');zip=new JSZip();}let ids=mode==='pdfjpg'&&!all?[num('page')]:Array.from({length:doc.numPages},(_,i)=>i+1);if(ids.length>60)throw Error('Maximum 60 pages.');for(let n of ids){if(!Number.isInteger(n)||n<1||n>doc.numPages)throw Error('Invalid page number.');let p=await doc.getPage(n),original=p.getViewport({scale:1}),scale=mode==='pdfjpg'?1.7:num('scale');scale=Math.min(scale,4000/Math.max(original.width,original.height));let vp=p.getViewport({scale}),c=canvas(Math.ceil(vp.width),Math.ceil(vp.height));await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;let b=await blob(c,'image/jpeg',mode==='pdfjpg'?.92:.72);if(mode==='pdfjpg'){if(!zip)return output(b,'toolnova-page-'+n+'.jpg');zip.file('page-'+String(n).padStart(3,'0')+'.jpg',await b.arrayBuffer());p.cleanup();c.width=0;continue;}let jpg=await out.embedJpg(await b.arrayBuffer()),page=out.addPage([original.width,original.height]);page.drawImage(jpg,{x:0,y:0,width:original.width,height:original.height});p.cleanup();}if(zip)return output(await zip.generateAsync({type:'blob',compression:'STORE'}),'toolnova-pdf-images.zip');let b=new Blob([await out.save()],{type:'application/pdf'});output(b,'toolnova-compressed.pdf');if(b.size>=fs[0].size)status('Ready, but output is not smaller than the original. Try Small resolution or keep the original.');}finally{await doc.destroy();}}
 function resume(){if(!val('name').trim())throw Error('Enter a name.');let r=$('resume');r.replaceChildren();function add(tag,v){if(!v?.trim())return;let e=document.createElement(tag);e.textContent=v;r.append(e);}add('h1',val('name'));add('h2',val('role'));add('p',val('contact'));for(let k of ['summary','skills','experience','education'])if(val(k).trim()){add('h3',k[0].toUpperCase()+k.slice(1));add('p',val(k));}r.classList.remove('hidden');$('print').classList.remove('hidden');status('Resume ready. Print or save as PDF.');}
 async function qr(){let v=val('input');if(!v.trim())throw Error('Enter text or a URL.');const {default: QRCode}=await import('/assets/vendor/qr.mjs');let c=$('qr');await QRCode.toCanvas(c,v,{width:320,margin:4,errorCorrectionLevel:'M'});output(await blob(c,'image/png'),'toolnova-qr.png');c.hidden=false;}
-$('go').onclick=async()=>{let b=$('go');b.disabled=true;const unlock=lockPdfInputs();try{resetResult();if(textModes.has(mode)){$('output').value=text(val('input'));status('Ready.');}else if(pdfModes.has(mode))await pdf();else if(mode==='qr')await qr();else if(mode==='resume')resume();else await image($('file').files[0]);}catch(e){status(e.message||'Processing failed.',true);}finally{unlock();b.disabled=false;}};
+$('go').onclick=async()=>{let b=$('go');b.disabled=true;const unlock=lockToolInputs();try{resetResult();if(textModes.has(mode)){$('output').value=text(val('input'));status('Ready.');}else if(pdfModes.has(mode))await pdf();else if(mode==='qr')await qr();else if(mode==='resume')resume();else await image($('file').files[0]);}catch(e){status(e.message||'Processing failed.',true);}finally{unlock();b.disabled=false;}};
 if($('copy'))$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(val('output'));status('Copied.');}catch{$('output').select();status('Select and copy the result manually.');}};
 $('print').onclick=()=>window.print();
 
