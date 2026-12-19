@@ -43,5 +43,13 @@ const priorityGuides = {
 };
 export function addPracticalGuide(html,route){
   const guide=route?priorityGuides[route]:homeGuide;
-  return guide?html.replace('</main>',guide+'</main>'):html;
+  if(guide)return html.replace('</main>',guide+'</main>');
+  const preset=route.match(/^compress-image-to-(15|25|30|40|60|75|150|200|500)kb$/);
+  if(!preset)return html;
+  const kb=Number(preset[1]);
+  const cap=html.match(/<input\b[^>]*\bid="cap"[^>]*>/i)?.[0]||'';
+  if(!cap.includes('data-unit="decimal"')||!cap.includes('value="'+kb+'"'))return html;
+  const bytes=(kb*1000).toLocaleString('en-IN');
+  const limitGuide='<h2>How to compress a photo to '+kb+' KB</h2><p>Choose an image and leave the cap at '+kb+' KB. Select Process, then confirm the downloaded JPEG is '+bytes+' bytes or less. This is a maximum, not a target that every file will reach.</p><p>If the form asks for exact pixel dimensions too, check them separately after compression: this tool may reduce the width and height to meet the limit. Keep the original if it already fits and the form accepts the file format.</p>';
+  return html.replace(/<h2>How to use Compress Image to \d+KB<\/h2><p>[^<]*<\/p><p>Processing takes place on your device\.[^<]*<\/p>/,limitGuide);
 }
