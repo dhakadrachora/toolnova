@@ -297,7 +297,7 @@ const guides = {
 const questions = {
   'compress-image-to-300kb': [
     ['How do I convert a JPG to between 100 and 300 KB?', 'Choose the original photo and set 300 as the maximum. Check the output size before submitting. If the result is below 100 KB, try a higher-resolution original. This tool sets a ceiling and does not pad small files.'],
-    ['Why does a 300 KB photo exceed the upload limit?', 'The 300 setting allows up to 307,200 bytes. If the form caps uploads at 300,000 bytes, enter 292 instead. That limits the JPEG to 299,008 bytes. Check the downloaded file against the exact limit.']
+    ['Why does a 300 KB photo exceed the upload limit?', 'This tool uses decimal KB: the default caps output at 300,000 bytes. If the form still rejects the file, check its minimum size, accepted file types and required dimensions.']
   ],
   'resize-image-300x300': [
     ['Can I resize a picture to 300 × 365 pixels here?', 'Yes. Keep Width at 300, change Height to 365 and select Process. Choose contain to preserve the edges, or crop to fill the portrait frame. Check the preview before downloading.'],
