@@ -109,8 +109,29 @@ function improveTargetedPage(html,route) {
   return html.replace('</main>','<section class="panel application-guide">'+item.guide+'</section></main>');
 }
 
+// Relevant search-intent navigation, generated for every matching tool page.
+// Links are checked against actual build routes, avoiding broken URLs and keyword stuffing.
+function relatedSearches(route,available) {
+  const groups=[
+    [/^(?:compress-image|compress-image-to-\\d+kb)$/,['compress-image-to-20kb','compress-image-to-50kb','compress-image-to-100kb','compress-image-to-300kb','resize-image','signature-resizer']],
+    [/^(?:resize-image|resize-image-\\d+x\\d+)$/,['resize-image-150x150','resize-image-300x300','resize-image-600x600','compress-image-to-300kb','crop-image']],
+    [/^(?:signature-resizer|passport-photo-maker)$/,['signature-resizer','passport-photo-maker','compress-image-to-20kb','resize-image-300x300']],
+    [/^(?:jpg-to-pdf|pdf-to-jpg|compress-pdf|merge-pdf|split-pdf|rotate-pdf)$/,['jpg-to-pdf','pdf-to-jpg','compress-pdf','merge-pdf','split-pdf','rotate-pdf']],
+    [/^(?:jpg-to-png|png-to-webp|webp-to-jpg|image-converter)$/,['jpg-to-png','png-to-webp','webp-to-jpg','image-converter']],
+    [/^(?:uppercase-text|lowercase-text|title-case|sort-lines|remove-duplicate-lines|remove-extra-spaces|reverse-text)$/,['uppercase-text','lowercase-text','title-case','sort-lines','remove-duplicate-lines']],
+    [/^(?:base64-encoder|base64-decoder|url-encoder|url-decoder|json-formatter)$/,['base64-encoder','base64-decoder','url-encoder','url-decoder','json-formatter']]
+  ];
+  const labels={'compress-image-to-20kb':'Compress image to 20 KB','compress-image-to-50kb':'Compress image to 50 KB','compress-image-to-100kb':'Compress image to 100 KB','compress-image-to-300kb':'Compress image to 300 KB','resize-image':'Resize image in pixels','resize-image-150x150':'Resize photo to 150 × 150','resize-image-300x300':'Resize photo to 300 × 300','resize-image-600x600':'Resize photo to 600 × 600','signature-resizer':'Resize signature for forms','passport-photo-maker':'Make passport-size photo','crop-image':'Crop image online','jpg-to-pdf':'Convert JPG to PDF','pdf-to-jpg':'Convert PDF to JPG','compress-pdf':'Compress PDF','merge-pdf':'Merge PDF files','split-pdf':'Split PDF pages','rotate-pdf':'Rotate PDF pages','jpg-to-png':'Convert JPG to PNG','png-to-webp':'Convert PNG to WebP','webp-to-jpg':'Convert WebP to JPG','image-converter':'Convert image format'};
+  const match=groups.find(([pattern])=>pattern.test(route));
+  if(!match)return '';
+  const links=match[1].filter(target=>target!==route&&available.has(target)).slice(0,5);
+  if(!links.length)return '';
+  return '<section class="panel search-related"><h2>Related online tools</h2><p>Choose the tool that matches your file format, pixel dimensions or upload size requirement.</p><ul>'+links.map(target=>'<li><a href="/'+target+'/">'+encode(labels[target]||target.replace(/-/g,' '))+'</a></li>').join('')+'</ul></section>';
+}
+
 export function applySeoHead(html,route,origin,available) {
   html=improveTargetedPage(html,route);
+  if(isTool(route) && !route.startsWith('hi/')) html=html.replace('</main>',relatedSearches(route,available)+'</main>');
   const url=identifier(origin,route);
   const title=plain(html.match(/<title>([\s\S]*?)<\/title>/i)?.[1]??'');
   const desc=plain(html.match(/<meta name="description" content="([^"]*)"/i)?.[1]??'');
