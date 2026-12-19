@@ -5,7 +5,24 @@ function status(t,err=false){$('status').textContent=t;$('status').className='st
 const fileSize=n=>n<sizeUnit?n+' B':(n/sizeUnit).toFixed(1)+' KB ('+n.toLocaleString('en-IN')+' bytes)';
 function resetResult(){const count=$('after-size');if(count)count.textContent='Not processed';if(url){URL.revokeObjectURL(url);url=undefined;}const a=$('download');a.removeAttribute('href');a.classList.add('hidden');const img=$('outimg');if(img){img.removeAttribute('src');img.classList.add('hidden');}const qrCanvas=$('qr');if(qrCanvas)qrCanvas.hidden=true;const result=$('output');if(result)result.value='';const resumePreview=$('resume');if(resumePreview){resumePreview.replaceChildren();resumePreview.classList.add('hidden');$('print').classList.add('hidden');}}
 function output(blob,name){const count=$('after-size');if(count)count.textContent=fileSize(blob.size);url=URL.createObjectURL(blob);let a=$('download');a.href=url;a.download=name;a.classList.remove('hidden');if($('outimg')&&blob.type.startsWith('image/')){$('outimg').src=url;$('outimg').classList.remove('hidden');}status(decimalCap?`Ready · ${fileSize(blob.size)}`:`Ready · ${(blob.size/1024).toFixed(1)} KiB`);}
-function text(v){switch(mode){case'upper':return v.toUpperCase();case'lower':return v.toLowerCase();case'title':return v.toLowerCase().replace(/(^|\s)\p{L}/gu,x=>x.toUpperCase());case'spaces':return v.trim().replace(/\s+/gu,' ');case'dedupe':return [...new Set(v.split(/\r?\n/))].join('\n');case'sort':return v.split(/\r?\n/).sort((a,b)=>a.localeCompare(b)).join('\n');case'reverse':return (typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(v),x=>x.segment):Array.from(v)).reverse().join('');case'json':return JSON.stringify(JSON.parse(v),null,2);case'urlenc':return encodeURIComponent(v);case'urldec':return decodeURIComponent(v);case'b64enc':return btoa(Array.from(new TextEncoder().encode(v),b=>String.fromCharCode(b)).join(''));case'b64dec':return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(v.trim()),c=>c.charCodeAt(0)));}}
+
+// Validate JSON, then reindent the original tokens without rounding numbers or dropping keys.
+function formatJson(v){
+  JSON.parse(v);
+  const tokens=v.match(/"(?:[^"\\]|\\[\s\S])*"|[{}\[\],:]|[^\s{}\[\],:"]+/gu)||[];
+  let depth=0,out='';
+  const line=()=>'\n'+'  '.repeat(depth);
+  for(let i=0;i<tokens.length;i++){
+    const t=tokens[i];
+    if(t==='{'||t==='['){out+=t;depth++;if(tokens[i+1]!==(t==='{'?'}':']'))out+=line();}
+    else if(t==='}'||t===']'){depth--;if(tokens[i-1]!==(t==='}'?'{':'['))out+=line();out+=t;}
+    else if(t===',')out+=t+line();
+    else if(t===':')out+=': ';
+    else out+=t;
+  }
+  return out;
+}
+function text(v){switch(mode){case'upper':return v.toUpperCase();case'lower':return v.toLowerCase();case'title':return v.toLowerCase().replace(/(^|\s)\p{L}/gu,x=>x.toUpperCase());case'spaces':return v.trim().replace(/\s+/gu,' ');case'dedupe':return [...new Set(v.split(/\r?\n/))].join('\n');case'sort':return v.split(/\r?\n/).sort((a,b)=>a.localeCompare(b)).join('\n');case'reverse':return (typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(v),x=>x.segment):Array.from(v)).reverse().join('');case'json':return formatJson(v);case'urlenc':return encodeURIComponent(v);case'urldec':return decodeURIComponent(v);case'b64enc':return btoa(Array.from(new TextEncoder().encode(v),b=>String.fromCharCode(b)).join(''));case'b64dec':return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(Uint8Array.from(atob(v.trim()),c=>c.charCodeAt(0)));}}
 function canvas(w,h){if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>6000||h>6000||w*h>24000000)throw Error('Invalid dimensions; maximum 6000 px per side and 24 MP.');const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 const blob=(c,type='image/jpeg',q=.92)=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('Encoding failed')),type,q));
 function fit(c,i,type='contain'){const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);if(type==='stretch')return x.drawImage(i,0,0,c.width,c.height);const s=(type==='crop'?Math.max:Math.min)(c.width/i.width,c.height/i.height);x.drawImage(i,(c.width-i.width*s)/2,(c.height-i.height*s)/2,i.width*s,i.height*s);}
