@@ -132,7 +132,7 @@ export function applySeoHead(html,route,origin,available) {
       const label=plain(match[2].match(/<h3[^>]*>([\s\S]*?)<\/h3>/i)?.[1]??match[2]);
       if(label)labeled.set(path,label);
     }
-    const org={'@type':'Organization','@id':origin+'/#organization',name:'ToolNova',url:origin+'/',logo:origin+'/assets/social-card.png'};
+    const org={'@type':'Organization','@id':origin+'/#organization',name:'ToolNova',url:origin+'/',logo:origin+'/assets/social-card.png',contactPoint:{'@type':'ContactPoint',contactType:'technical support',url:origin+'/contact/'}};
     const website={'@type':'WebSite','@id':origin+'/#website',name:'ToolNova',url,description:desc,inLanguage:['en','hi'],publisher:{'@id':org['@id']},subjectOf:{'@id':origin+'/about/#about'}};
     const list={'@type':'ItemList','@id':url+'#tools',name:'ToolNova tools and presets',numberOfItems:labeled.size,
       itemListElement:[...labeled].map(([path,label],i)=>({'@type':'ListItem',position:i+1,name:label,url:identifier(origin,path)}))};
@@ -146,7 +146,7 @@ export function applySeoHead(html,route,origin,available) {
         faqs.map(([q,a])=>'<details><summary>'+encode(q)+'</summary><p>'+encode(a)+'</p></details>').join('')+'</section>';
       html=html.replace('</main>',faqSection+'</main>');
     }
-    const app={'@type':'SoftwareApplication','@id':url+'#app',name,url,description:desc,inLanguage:lang,applicationCategory:'UtilitiesApplication',operatingSystem:'Any modern web browser',offers:{'@type':'Offer',price:0,priceCurrency:'INR'}};
+    const app={'@type':'SoftwareApplication','@id':url+'#app',name,url,description:desc,inLanguage:lang,applicationCategory:'UtilitiesApplication',operatingSystem:'Any modern web browser',publisher:{'@id':origin+'/#organization'},isPartOf:{'@id':origin+'/#website'},offers:{'@type':'Offer',price:0,priceCurrency:'INR'}};
     const faq={'@type':'FAQPage','@id':url+'#faq',inLanguage:lang,mainEntity:faqs.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))};
     head+=schema({'@context':'https://schema.org','@graph':[app,faq]});
   }
