@@ -374,7 +374,7 @@ export async function addToolGuides(output) {
       : '';
     const pageQuestions = [...(questions[slug] || [])];
     const preset = slug.match(/^compress-image-to-(\d+)kb$/);
-    if (preset && html.includes('id="cap"') && slug !== 'compress-image-to-300kb') {
+    if (preset && html.includes('id="cap"') && !html.includes('data-unit="decimal"')) {
       const size = Number(preset[1]);
       const strict = Math.floor(size * 1000 / 1024);
       pageQuestions.push([
