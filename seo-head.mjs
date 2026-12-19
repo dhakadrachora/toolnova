@@ -113,8 +113,8 @@ function improveTargetedPage(html,route) {
 // Links are checked against actual build routes, avoiding broken URLs and keyword stuffing.
 function relatedSearches(route,available) {
   const groups=[
-    [/^(?:compress-image|compress-image-to-\\d+kb)$/,['compress-image-to-20kb','compress-image-to-50kb','compress-image-to-100kb','compress-image-to-300kb','resize-image','signature-resizer']],
-    [/^(?:resize-image|resize-image-\\d+x\\d+)$/,['resize-image-150x150','resize-image-300x300','resize-image-600x600','compress-image-to-300kb','crop-image']],
+    [/^(?:compress-image|compress-image-to-\d+kb)$/,['compress-image-to-20kb','compress-image-to-50kb','compress-image-to-100kb','compress-image-to-300kb','resize-image','signature-resizer']],
+    [/^(?:resize-image|resize-image-\d+x\d+)$/,['resize-image-150x150','resize-image-300x300','resize-image-600x600','compress-image-to-300kb','crop-image']],
     [/^(?:signature-resizer|passport-photo-maker)$/,['signature-resizer','passport-photo-maker','compress-image-to-20kb','resize-image-300x300']],
     [/^(?:jpg-to-pdf|pdf-to-jpg|compress-pdf|merge-pdf|split-pdf|rotate-pdf)$/,['jpg-to-pdf','pdf-to-jpg','compress-pdf','merge-pdf','split-pdf','rotate-pdf']],
     [/^(?:jpg-to-png|png-to-webp|webp-to-jpg|image-converter)$/,['jpg-to-png','png-to-webp','webp-to-jpg','image-converter']],
