@@ -65,3 +65,25 @@ test('new invalid resume hides previous preview and Print', async () => {
   assert.equal(e.resume.children.length,0);
   assert.equal(e.print.classList.has('hidden'),true);
 });
+
+
+test('JSON formatter preserves unsafe integer, exponents, nested values and escaped text', async () => {
+  const e = fixture('json',['input','output']);
+  e.input.value = String.raw`{"id":9007199254740993,"items":[{},[],{"n":1e400,"zero":-0,"quote":"a\"b\\c"}]}`;
+  await e.go.onclick();
+  assert.equal(e.status.textContent,'Ready.');
+  assert.deepEqual(JSON.parse(e.output.value),JSON.parse(e.input.value));
+  assert.match(e.output.value,/9007199254740993/);
+  assert.match(e.output.value,/1e400/);
+  assert.match(e.output.value,/-0/);
+  assert.match(e.output.value,/a\\"b\\\\c/);
+});
+test('Base64 decoder preserves a leading U+FEFF through UTF-8 text round trip', async () => {
+  const encode = fixture('b64enc',['input','output']);
+  const decode = fixture('b64dec',['input','output']);
+  encode.input.value = '\uFEFFfirst';
+  await encode.go.onclick();
+  decode.input.value = encode.output.value;
+  await decode.go.onclick();
+  assert.equal(decode.output.value,encode.input.value);
+});
