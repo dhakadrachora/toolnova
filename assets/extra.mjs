@@ -63,10 +63,47 @@ if(pdfModes.has(mode))for(const id of pdfInputIds){
     invalidatePdfResult();
   });
 }
+let sampleResizeFile=null;
+const resizeSampleButton=resizeCap?$('resize-sample'):null;
 const resizeControlIds=['file','w','h','fit','resize-cap'];
+if(resizeSampleButton)resizeSampleButton.addEventListener('click',async()=>{
+  const go=$('go');
+  if(go.disabled)return;
+  go.disabled=true;
+  const unlock=lockToolInputs();
+  let generated;
+  try{
+    const demo=canvas(640,480),ctx=demo.getContext('2d');
+    const sky=ctx.createLinearGradient(0,0,0,480);
+    sky.addColorStop(0,'#599ce1');sky.addColorStop(1,'#ffdfac');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,640,480);
+    ctx.fillStyle='#fff4c6';ctx.beginPath();ctx.arc(455,112,44,0,Math.PI*2);ctx.fill();
+    const shape=(color,points)=>{
+      ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(...points[0]);
+      for(const point of points.slice(1))ctx.lineTo(...point);
+      ctx.closePath();ctx.fill();
+    };
+    shape('#427a7f',[[0,343],[142,145],[260,303],[387,173],[640,342],[640,480],[0,480]]);
+    shape('#20595b',[[0,369],[158,294],[294,388],[477,268],[640,352],[640,480],[0,480]]);
+    shape('#123e49',[[0,436],[201,383],[326,425],[522,366],[640,410],[640,480],[0,480]]);
+    generated=await blob(demo,'image/jpeg',.95);
+  }catch{
+    status('Could not load the sample. You can still choose your own image.',true);
+  }finally{unlock();go.disabled=false;}
+  if(!generated)return;
+  $('file').value='';
+  sampleResizeFile=new File([generated],'toolnova-sample.jpg',{type:'image/jpeg'});
+  $('resize-sample-help').textContent='Sample illustration selected. Choose your own image to replace it.';
+  const before=$('before-size');if(before)before.textContent=fileSize(sampleResizeFile.size);
+  go.click();
+});
 const resizeButtons=resizeCap?[...$('resize-presets').querySelectorAll('button[data-width][data-height]')]:[];
 if(resizeCap){
   for(const id of resizeControlIds)$(id).addEventListener(id==='file'||id==='fit'?'change':'input',()=>{
+    if(id==='file'&&resizeSampleButton){
+      sampleResizeFile=null;
+      $('resize-sample-help').textContent='No photo needed. This uses a built-in illustration and applies your current settings.';
+    }
     resetResult();status('Settings changed. Select Process to create a new image.');
   });
   for(const btn of resizeButtons)btn.addEventListener('click',()=>{
@@ -75,7 +112,7 @@ if(resizeCap){
   });
 }
 function lockToolInputs(){
-  const controls=pdfModes.has(mode)?pdfInputIds.map($).filter(Boolean):resizeCap?[...resizeControlIds.map($),...resizeButtons]:[];
+  const controls=pdfModes.has(mode)?pdfInputIds.map($).filter(Boolean):resizeCap?[...resizeControlIds.map($),...resizeButtons,resizeSampleButton].filter(Boolean):[];
   const prior=controls.map(control=>control.disabled);
   for(const control of controls)control.disabled=true;
   return ()=>controls.forEach((control,i)=>{control.disabled=prior[i];});
@@ -84,7 +121,7 @@ async function pdf(){let fs=mode==='merge'?mergeFiles.slice():[...$('file').file
 const pdfjs=await import('/assets/vendor/pdf.mjs');pdfjs.GlobalWorkerOptions.workerSrc='/assets/vendor/pdf.worker.mjs';let doc=await pdfjs.getDocument({data:await fs[0].arrayBuffer(),isEvalSupported:false,cMapUrl:'/assets/vendor/cmaps/',cMapPacked:true,standardFontDataUrl:'/assets/vendor/standard_fonts/'}).promise;try{const all=mode==='pdfjpg'&&$('all-pages')?.checked;let zip=null;if(all){const {default:JSZip}=await import('/assets/vendor/zip.mjs');zip=new JSZip();}let ids=mode==='pdfjpg'&&!all?[num('page')]:Array.from({length:doc.numPages},(_,i)=>i+1);if(ids.length>60)throw Error('Maximum 60 pages.');for(let n of ids){if(!Number.isInteger(n)||n<1||n>doc.numPages)throw Error('Invalid page number.');let p=await doc.getPage(n),original=p.getViewport({scale:1}),scale=mode==='pdfjpg'?1.7:num('scale');scale=Math.min(scale,4000/Math.max(original.width,original.height));let vp=p.getViewport({scale}),c=canvas(Math.ceil(vp.width),Math.ceil(vp.height));await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;let b=await blob(c,'image/jpeg',mode==='pdfjpg'?.92:.72);if(mode==='pdfjpg'){if(!zip)return output(b,'toolnova-page-'+n+'.jpg');zip.file('page-'+String(n).padStart(3,'0')+'.jpg',await b.arrayBuffer());p.cleanup();c.width=0;continue;}let jpg=await out.embedJpg(await b.arrayBuffer()),page=out.addPage([original.width,original.height]);page.drawImage(jpg,{x:0,y:0,width:original.width,height:original.height});p.cleanup();}if(zip)return output(await zip.generateAsync({type:'blob',compression:'STORE'}),'toolnova-pdf-images.zip');let b=new Blob([await out.save()],{type:'application/pdf'});output(b,'toolnova-compressed.pdf');if(b.size>=fs[0].size)status('Ready, but output is not smaller than the original. Try Small resolution or keep the original.');}finally{await doc.destroy();}}
 function resume(){if(!val('name').trim())throw Error('Enter a name.');let r=$('resume');r.replaceChildren();function add(tag,v){if(!v?.trim())return;let e=document.createElement(tag);e.textContent=v;r.append(e);}add('h1',val('name'));add('h2',val('role'));add('p',val('contact'));for(let k of ['summary','skills','experience','education'])if(val(k).trim()){add('h3',k[0].toUpperCase()+k.slice(1));add('p',val(k));}r.classList.remove('hidden');$('print').classList.remove('hidden');status('Resume ready. Print or save as PDF.');}
 async function qr(){let v=val('input');if(!v.trim())throw Error('Enter text or a URL.');const {default: QRCode}=await import('/assets/vendor/qr.mjs');let c=$('qr');await QRCode.toCanvas(c,v,{width:320,margin:4,errorCorrectionLevel:'M'});output(await blob(c,'image/png'),'toolnova-qr.png');c.hidden=false;}
-$('go').onclick=async()=>{let b=$('go');b.disabled=true;const unlock=lockToolInputs();try{resetResult();if(textModes.has(mode)){$('output').value=text(val('input'));status('Ready.');}else if(pdfModes.has(mode))await pdf();else if(mode==='qr')await qr();else if(mode==='resume')resume();else await image($('file').files[0]);}catch(e){status(e.message||'Processing failed.',true);}finally{unlock();b.disabled=false;}};
+$('go').onclick=async()=>{let b=$('go');b.disabled=true;const unlock=lockToolInputs();try{resetResult();if(textModes.has(mode)){$('output').value=text(val('input'));status('Ready.');}else if(pdfModes.has(mode))await pdf();else if(mode==='qr')await qr();else if(mode==='resume')resume();else await image($('file').files[0]||(resizeCap?sampleResizeFile:null));}catch(e){status(e.message||'Processing failed.',true);}finally{unlock();b.disabled=false;}};
 if($('copy'))$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(val('output'));status('Copied.');}catch{$('output').select();status('Select and copy the result manually.');}};
 $('print').onclick=()=>window.print();
 
