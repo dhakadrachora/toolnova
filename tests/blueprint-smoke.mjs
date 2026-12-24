@@ -26,7 +26,16 @@ const checkDownload = locator => locator.evaluate(async a=>Array.from(new Uint8A
 const fixture=async (id,width)=>{const doc=await PDFDocument.create();doc.addPage([width,400]).drawText(id);doc.addPage([width,380]).drawText(id+' page two');return {name:id+'.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())};};
 try{
  await page.goto(base+'/');
- assert.equal(await page.locator('#core-tools .tile:visible').count(),15);
+ const expectedCoreRoutes=['/hi/cuet-pg-2027-document-checklist/','/compress-image/','/resize-image/','/signature-resizer/','/passport-photo-maker/','/jpg-to-png/','/png-to-webp/','/webp-to-jpg/','/merge-pdf/','/compress-pdf/','/pdf-to-jpg/','/jpg-to-pdf/','/qr-code-generator/','/resume-builder/','/word-counter/','/json-formatter/'];
+ assert.equal(await page.locator('#core-tools .tile:visible').count(),expectedCoreRoutes.length);
+ assert.deepEqual(await page.locator('#core-tools .tile:visible > a.tool-primary').evaluateAll(as=>as.map(a=>a.getAttribute('href'))),expectedCoreRoutes);
+ const cuetCard=page.locator('#core-tools .tile').filter({has:page.locator('a[href="/hi/cuet-pg-2027-document-checklist/"]')});
+ assert.equal(await cuetCard.locator('a[href="/cuet-pg-2027-document-checklist/"]').count(),1);
+ for(const route of ['/hi/cuet-pg-2027-document-checklist/','/cuet-pg-2027-document-checklist/']){
+   const response=await page.request.get(base+route);
+   assert.equal(response.status(),200);
+   assert.match(await response.text(),/<html lang="(?:hi|en)">/);
+ }
  assert.equal(await page.locator('#noresults').isVisible(),false);
  assert.equal(await page.locator('#noresults').textContent(),'');
  await page.locator('#search').fill('   ');
@@ -63,7 +72,7 @@ try{
  await page.getByRole('button',{name:'PDF Tools',exact:true}).click();
  assert.equal(await page.locator('#core-tools .tile:visible').count(),4);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
- console.log('PASS compact 15-tool home, mobile, category/search/empty state');
+ console.log('PASS compact 16-tool home (including bilingual CUET checklist), mobile, category/search/empty state');
 
  const image = await page.evaluate(()=>{const c=document.createElement('canvas');c.width=480;c.height=240;const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,480,240);g.fillStyle='black';g.font='42px Arial';g.fillText('Test signature',30,120);return c.toDataURL('image/png').split(',')[1];});
  const file={name:'test-signature.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')};
@@ -84,6 +93,38 @@ try{
  assert.notEqual(await page.locator('#preview').getAttribute('src'),await page.locator('#output-preview').getAttribute('src'));
  assert.ok(!requests.some(x=>x==='POST'||x==='PUT'));page.off('request',record);
  console.log('PASS live-format JPG, 20 KB ceiling, before/after byte counts, existing Google canonical');
+
+ // Hold a real canvas encoder callback to make input-change races deterministic.
+ await page.goto(base+'/image-converter/');
+ const holdEncoding=()=>page.evaluate(()=>{
+   const encode=HTMLCanvasElement.prototype.toBlob;
+   HTMLCanvasElement.prototype.toBlob=function(callback,...options){
+     HTMLCanvasElement.prototype.toBlob=encode;
+     return encode.call(this,blob=>{window.__releaseImageEncoding=()=>{delete window.__releaseImageEncoding;callback(blob);};},...options);
+   };
+ });
+ const releaseEncoding=()=>page.evaluate(async()=>{window.__releaseImageEncoding();await new Promise(resolve=>setTimeout(resolve,0));});
+ await page.locator('#file').setInputFiles(file);
+ await holdEncoding();
+ await page.locator('#run').click();
+ await page.waitForFunction(()=>typeof window.__releaseImageEncoding==='function');
+ await page.locator('#format').selectOption('image/png');
+ await releaseEncoding();
+ assert.equal(await page.locator('#download').isVisible(),false);
+ assert.equal(await page.locator('#run').isEnabled(),true);
+ await holdEncoding();
+ await page.locator('#run').click();
+ await page.waitForFunction(()=>typeof window.__releaseImageEncoding==='function');
+ await page.locator('#file').setInputFiles({...file,name:'replacement.png'});
+ await page.locator('#run').waitFor({state:'visible'});
+ await page.waitForFunction(()=>!document.querySelector('#run').disabled);
+ await releaseEncoding();
+ assert.equal(await page.locator('#download').isVisible(),false);
+ assert.match(await page.locator('#fileinfo').innerText(),/replacement.png/);
+ await page.locator('#run').click();
+ await page.locator('#download').waitFor({state:'visible'});
+ assert.equal((await checkDownload(page.locator('#download'))).subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+ console.log('PASS stale image encoding cancelled on settings or replacement file; new PNG remains downloadable');
 
  await page.goto(base+'/signature-resizer/');
  await page.locator('#exam-preset').selectOption('ibps-sign');
