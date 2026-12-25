@@ -27,6 +27,8 @@ const rows = [
 ['passport-photo-maker','passport photo maker online','Passport Photo Maker – 35 × 45 mm | ToolNova','Create a centered 413 × 531 pixel layout for a 35 × 45 mm passport photo at 300 DPI. Verify official photo rules before submitting.','passport size photo maker; 35x45 mm photo; passport photo dimensions','Forms'],
 ['pdf-to-jpg','PDF to JPG converter','PDF to JPG Converter – Page or ZIP | ToolNova','Convert a PDF page to a JPEG or export all pages as a ZIP of images. Preview the result and keep the original PDF.','pdf to image; pdf page to jpg; pdf to jpeg converter','PDF'],
 ['png-to-webp','PNG to WebP converter','PNG to WebP Converter Online Free | ToolNova','Convert PNG graphics to WebP, preview the output and compare file sizes. Preserve transparency where supported by your browser.','convert png to webp; png webp online; webp image converter','Image'],
+['upi-qr-generator','UPI QR code generator','UPI QR Code Generator – Format & Download | ToolNova','Create a UPI-format QR PNG with a recipient ID, label and optional amount. Check the decoded details; this independent tool does not send or verify payments.','upi format qr maker; upi id to qr image; generate upi qr png','Text'],
+['writer-helper','local writing helper','Local Writing Helper – Templates and Summary | ToolNova','Try local caption templates, Hinglish word hints, phrase simplification and extractive summaries. No AI model, account, detector or external text upload.','caption templates; Hinglish word hints; plain language rewrite; extractive summary','Text'],
 ['qr-code-generator','QR code generator online','QR Code Generator – Link or Text to QR | ToolNova','Create a QR code from a website link or short text and download the PNG. Test the saved code with a scanner before sharing.','free qr code generator; url to qr code; text to qr code; qr png','Text'],
 ['remove-duplicate-lines','remove duplicate lines','Remove Duplicate Lines from Text Online | ToolNova','Remove repeated lines while retaining the first occurrence in their original order. Paste text, process, and copy the result.','duplicate line remover; deduplicate text lines; remove repeated lines','Text'],
 ['remove-extra-spaces','remove extra spaces','Remove Extra Spaces from Text Online | ToolNova','Trim and normalize whitespace in copied text. Consecutive spaces and other whitespace are collapsed; keep original formatting if needed.','whitespace remover; remove double spaces; trim text','Text'],
@@ -117,6 +119,9 @@ export function applyKeywordIntent(html,route){
 export function searchIntentDirectory(html,available){
  const entries=[...map].filter(([route])=>available.has(route));
  const links=entries.map(([route,item])=>'<a class="intent-result" data-category="'+escape(item.category)+'" data-keywords="'+escape(item.keyword+'; '+item.variants)+'" href="/'+route+'/">'+escape(item.title.replace(/\s*\| ToolNova$/,''))+'</a>').join('');
- return html.replace('</form>','</form><section id="intent-results" class="panel hidden" hidden aria-label="Matching tools"><h2 id="intent-results-heading">Matching tools and size presets</h2><div class="directory-links">'+links+'</div></section>');
+ const searchable=html.replace('</form>','</form><section id="intent-results" class="panel hidden" hidden aria-label="Matching tools"><h2 id="intent-results-heading">Matching tools and size presets</h2><div class="directory-links">'+links+'</div></section>');
+ const extraRoutes=['upi-qr-generator','writer-helper'].filter(route=>available.has(route));
+ const visible=extraRoutes.map(route=>'<li><a href="/'+route+'/">'+escape(map.get(route).title.replace(/\s*\| ToolNova$/,''))+'</a></li>').join('');
+ return visible?searchable.replace('</main>','<section class="panel"><h2>More local browser utilities</h2><ul>'+visible+'</ul></section></main>'):searchable;
 }
 
