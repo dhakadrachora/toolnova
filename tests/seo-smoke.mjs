@@ -30,6 +30,8 @@ for(let i=0;i<paths.length;i+=8)await Promise.all(paths.slice(i,i+8).map(async r
   const url=origin+'/'+(route?route+'/':'');
   const one=(pattern,label)=>assert.equal([...html.matchAll(pattern)].length,1,path+': '+label);
   one(/<title>[^<]+<\/title>/gi,'title');
+  const levels=[...html.matchAll(/<h([1-6])(?:\s|>)/gi)].map(m=>Number(m[1]));
+  assert.ok(levels.every((level,i)=>i===0||level<=levels[i-1]+1),path+': heading levels');
   one(/<meta name="description" content="[^"]+">/gi,'description');
   one(/<link rel="canonical" href="[^"]+">/gi,'canonical');
   assert.ok(html.includes('<link rel="canonical" href="'+url+'">'),path);

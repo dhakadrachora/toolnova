@@ -109,5 +109,5 @@ export function applyKeywordIntent(html,route){
 export function searchIntentDirectory(html,available){
  const entries=[...map].filter(([route])=>available.has(route));
  const links=entries.map(([route,item])=>'<a class="intent-result" data-category="'+escape(item.category)+'" data-keywords="'+escape(item.keyword+'; '+item.variants)+'" href="/'+route+'/">'+escape(item.title.replace(/\s*\| ToolNova$/,''))+'</a>').join('');
- return html.replace('</form>','</form><section id="intent-results" class="panel hidden" hidden aria-label="Matching tools"><h3 id="intent-results-heading">Matching tools and size presets</h3><div class="directory-links">'+links+'</div></section>');
+ return html.replace('</form>','</form><section id="intent-results" class="panel hidden" hidden aria-label="Matching tools"><h2 id="intent-results-heading">Matching tools and size presets</h2><div class="directory-links">'+links+'</div></section>');
 }
