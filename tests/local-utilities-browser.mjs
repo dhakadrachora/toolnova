@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname} from 'node:path';
+import {chromium} from 'playwright';
+const root=resolve('dist');
+const mime={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
+const server=createServer(async(req,res)=>{
+ try{
+  const p=new URL(req.url,'http://localhost').pathname,f=resolve(root,'.'+(p.endsWith('/')?p+'index.html':p));
+  if(!f.startsWith(root+'/'))throw Error('Invalid path');
+  res.setHeader('Content-Type',mime[extname(f)]||'application/octet-stream');
+  res.end(await readFile(f));
+ }catch{res.statusCode=404;res.end('Not found');}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const base='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({headless:true,...(process.env.TOOLNOVA_CHROMIUM?{executablePath:process.env.TOOLNOVA_CHROMIUM}:{})});
+const page=await browser.newPage({viewport:{width:390,height:844}});
+const errors=[],requests=[];
+page.on('pageerror',e=>errors.push(e.message));
+page.on('request',r=>requests.push(r.url()));
+const pre=page.locator('#utility-result');
+try{
+ await page.goto(base+'/json-to-csv/');
+ await page.locator('#utility-example').click();
+ assert.equal(await pre.isVisible(),true);
+ assert.match(await page.locator('#csv-output').inputValue(),/"Pen, blue"/);
+ let csv=await page.locator('#csv-download').evaluate(async a=>await(await fetch(a.href)).text());
+ assert.match(csv,/"name","quantity","cost"/);
+ await page.locator('#json-input').fill('[{"id":9007199254740993}]');
+ assert.equal(await pre.isVisible(),false);
+ assert.equal(await page.locator('#csv-download').getAttribute('href'),null);
+ await page.locator('#utility-run').click();
+ assert.match(await page.locator('#utility-status').innerText(),/safe integer/);
+ await page.locator('#json-input').fill('[{"name":"=1+1"}]');
+ await page.locator('#utility-run').click();
+ assert.equal(await pre.isVisible(),false);
+ await page.locator('#escape-formulas').check();
+ await page.locator('#utility-run').click();
+ assert.match(await page.locator('#csv-output').inputValue(),/"'=1\+1"/);
+ await page.locator('#utility-clear').click();
+ assert.equal(await pre.isVisible(),false);
+ console.log('PASS JSON→CSV local download, stale output, unsafe numeric rejection, formula opt-in and clear');
+
+ await page.goto(base+'/age-calculator/');
+ await page.locator('#utility-example').click();
+ assert.equal(await page.locator('#age-text').innerText(),'26 years, 0 months, 0 days');
+ await page.locator('#as-of-date').fill('1999-01-01');
+ assert.equal(await pre.isVisible(),false);
+ await page.locator('#utility-run').click();
+ assert.match(await page.locator('#utility-status').innerText(),/must not be after/);
+ await page.locator('#birth-date').fill('2000-03-15');
+ await page.locator('#as-of-date').fill('2026-04-20');
+ await page.locator('#utility-run').click();
+ assert.equal(await page.locator('#age-text').innerText(),'26 years, 1 month, 5 days');
+ await page.locator('#utility-clear').click();
+ assert.equal(await pre.isVisible(),false);
+ console.log('PASS DATE age example, leap day, normal, negative range and stale clearing');
+
+ await page.goto(base+'/meta-checker/');
+ await page.locator('#utility-example').click();
+ assert.equal(await pre.isVisible(),true);
+ await page.locator('#meta-title').fill(' ');
+ assert.equal(await pre.isVisible(),false);
+ await page.locator('#utility-run').click();
+ assert.match(await page.locator('#utility-status').innerText(),/Enter both/);
+ await page.locator('#meta-title').fill('<img src=x onerror=alert(1)>');
+ await page.locator('#meta-url').fill('javascript:alert(1)');
+ await page.locator('#utility-run').click();
+ assert.equal(await pre.isVisible(),false);
+ await page.locator('#meta-url').fill('https://example.invalid/page');
+ await page.locator('#utility-run').click();
+ assert.equal(await page.locator('#search-title').innerText(),'<img src=x onerror=alert(1)>');
+ assert.equal(await page.locator('#search-title img').count(),0);
+ assert.equal(await page.locator('#social-address').innerText(),'example.invalid');
+ assert.match(await page.locator('#utility-status').innerText(),/No live page was fetched/);
+ await page.locator('#meta-url').fill('');
+ await page.locator('#utility-run').click();
+ assert.equal(await page.locator('#search-address').innerText(),'No URL entered');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+ await page.locator('#utility-clear').click();
+ assert.equal(await pre.isVisible(),false);
+ assert.deepEqual(errors,[]);
+ assert.ok(!requests.some(url=>url.startsWith('https://example.invalid')),requests.join('\n'));
+ console.log('PASS META required fields, URL schemes, optional URL, literal rendering, mobile width, no external fetch');
+}finally{await browser.close();server.close();}

@@ -25,7 +25,9 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run build
       - name: Test text tools and SEO
-        run: node --test tests/tool-actions.mjs
+        run: node --test tests/tool-actions.mjs tests/local-utilities.mjs
+      - name: Verify public SEO build
+        run: node tests/seo-smoke.mjs
       - run: npm install --no-save --package-lock=false playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - name: Browser tests for PDF and QR tools
@@ -85,3 +87,5 @@ jobs:
 
       - name: Test search, exam presets, PDF ordering and ZIP output
         run: node tests/blueprint-smoke.mjs
+      - name: Test new local utilities
+        run: node tests/local-utilities-browser.mjs
