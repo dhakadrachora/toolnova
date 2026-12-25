@@ -217,7 +217,7 @@ export function applySeoHead(html,route,origin,available) {
       if(!match[1].startsWith('/')||match[1].startsWith('//'))continue;
       const path=match[1].replace(/^\/|\/$/g,'');
       if(!available.has(path)||!isTool(path)||labeled.has(path)) continue;
-      const label=plain(match[2].match(/<h3[^>]*>([\s\S]*?)<\/h3>/i)?.[1]??match[2]);
+      const label=plain(match[2].match(/<h[34][^>]*>([\s\S]*?)<\/h[34]>/i)?.[1]??match[2]);
       if(label)labeled.set(path,label);
     }
     const org={'@type':'Organization','@id':origin+'/#organization',name:'ToolNova',url:origin+'/',logo:origin+'/assets/social-card.png',contactPoint:{'@type':'ContactPoint',contactType:'technical support',url:origin+'/contact/'}};
