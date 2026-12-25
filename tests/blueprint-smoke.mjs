@@ -285,4 +285,72 @@ try{
  assert.ok(sitemap.includes('https://toolnova-nine.vercel.app/compress-image-to-100kb/'));
  console.log('PASS 50 KB English/Hindi pages, strict byte limit, reciprocal alternates and self-canonical 100 KB preset');
 
+
+ // Supplement coverage for every remaining live tool/preset route, on the exact current source.
+ const basicRoutes=['/compress-image/','/compress-image-to-10kb/','/compress-image-to-100kb/','/resize-image/'];
+ for(const route of basicRoutes){
+  assert.equal((await page.goto(base+route)).status(),200);
+  await page.locator('#file').setInputFiles(file);
+  if(route==='/resize-image/'){
+   await page.locator('#width').fill('123');await page.locator('#height').fill('87');
+  }else if(route==='/compress-image/')await page.locator('#target').fill('25');
+  await page.locator('#run').click();
+  await page.locator('#download').waitFor({state:'visible'});
+  const b=await checkDownload(page.locator('#download'));
+  assert.equal(b.subarray(0,2).toString('hex'),'ffd8',route);
+  if(route==='/resize-image/')assert.deepEqual(await page.locator('#output-preview').evaluate(async i=>{await i.decode();return [i.naturalWidth,i.naturalHeight]}),[123,87]);
+  else assert.ok(b.length<=({'/compress-image/':25*1024,'/compress-image-to-10kb/':10000,'/compress-image-to-100kb/':100000}[route]),route);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+  console.log('PASS additional browser '+route+' bytes='+b.length);
+ }
+ const imagePayloads=await page.evaluate(()=>{
+   const c=document.createElement('canvas');c.width=180;c.height=120;
+   const g=c.getContext('2d');g.fillStyle='orange';g.fillRect(0,0,180,120);g.fillStyle='black';g.fillRect(20,20,80,60);
+   return Object.fromEntries(['image/jpeg','image/png','image/webp'].map(t=>[t,c.toDataURL(t).split(',')[1]]));
+ });
+ for(const [route,type,filename,outputType] of [
+  ['/jpg-to-png/','image/jpeg','a.jpg','png'],['/png-to-webp/','image/png','b.png','webp'],['/webp-to-jpg/','image/webp','c.webp','jpg']]){
+  assert.equal((await page.goto(base+route)).status(),200);
+  await page.locator('#file').setInputFiles({name:filename,mimeType:type,buffer:Buffer.from(imagePayloads[type],'base64')});
+  await page.locator('#run').click();await page.locator('#download').waitFor({state:'visible'});
+  const b=await checkDownload(page.locator('#download'));
+  if(outputType==='png')assert.equal(b.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  else if(outputType==='webp'){assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');}
+  else assert.equal(b.subarray(0,2).toString('hex'),'ffd8');
+  assert.deepEqual(await page.locator('#output-preview').evaluate(async im=>{await im.decode();return [im.naturalWidth,im.naturalHeight]}),[180,120]);
+  console.log('PASS additional browser '+route+' bytes='+b.length);
+ }
+ await page.goto(base+'/jpg-to-pdf/');
+ const jpg={name:'synthetic-a.jpg',mimeType:'image/jpeg',buffer:Buffer.from(imagePayloads['image/jpeg'],'base64')};
+ await page.locator('#file').setInputFiles([jpg,{...jpg,name:'synthetic-b.jpg'}]);
+ await page.locator('#run').click();await page.locator('#download').waitFor({state:'visible'});
+ const documentBytes=await checkDownload(page.locator('#download'));const generatedPdf=await PDFDocument.load(documentBytes);
+ assert.equal(generatedPdf.getPageCount(),2);assert.deepEqual(generatedPdf.getPages().map(p=>[p.getWidth(),p.getHeight()]),[[841.89,595.28],[841.89,595.28]]);
+ console.log('PASS additional browser JPG-to-PDF, pages 2, real downloaded PDF bytes='+documentBytes.length);
+ await page.goto(base+'/word-counter/');
+ await page.locator('#words').fill('Hello world');
+ assert.equal(await page.locator('#wordcount').textContent(),'2');assert.equal(await page.locator('#chars').textContent(),'11');
+ await page.locator('#clear').click();assert.equal(await page.locator('#words').inputValue(),'');assert.equal(await page.locator('#wordcount').textContent(),'0');
+ console.log('PASS additional browser word counter, count and clear');
+ await page.goto(base+'/resume-builder/');
+ await page.locator('#name').fill('Synthetic Name');await page.locator('#role').fill('Example Role');await page.locator('#summary').fill('Synthetic test only');
+ await page.locator('#go').click();assert.equal(await page.locator('#resume h1').textContent(),'Synthetic Name');
+ assert.equal(await page.locator('#print').isVisible(),true);
+ // Verify browser print control invokes print without sending a real print job.
+ await page.evaluate(()=>{window.print=()=>{window.__printCalled=true;};});await page.locator('#print').click();assert.ok(await page.evaluate(()=>window.__printCalled===true));
+ await page.locator('#name').fill(' ');await page.locator('#go').click();assert.equal(await page.locator('#print').isVisible(),false);
+ console.log('PASS additional browser resume preview, print invocation, invalid reset');
+ for(const route of ['/cuet-pg-2027-document-checklist/','/hi/cuet-pg-2027-document-checklist/']){
+  await page.goto(base+route);
+  for(const [id,value] of [['match','no'],['aadhaar','ok'],['locker','unknown'],['category','na'],['disability','na']])await page.locator('#'+id).selectOption(value);
+  await page.locator('#quiz button[type=submit]').click();
+  assert.equal(await page.locator('#result').isVisible(),true);assert.equal(await page.locator('#next li').count(),2);
+  assert.ok((await page.locator('#next a').evaluateAll(as=>as.map(x=>x.href))).includes('https://nta.gov.in/exams/cuet-pg/'));
+  await page.locator('#match').selectOption('ok');await page.locator('#locker').selectOption('ok');await page.locator('#quiz button[type=submit]').click();
+  assert.equal(await page.locator('#next li').count(),0);assert.equal(await page.locator('#result').isVisible(),true);
+  await page.locator('#quiz button[type=reset]').click();assert.equal(await page.locator('#result').isVisible(),false);
+  console.log('PASS additional browser '+route+' pending/completed/reset');
+ }
+ assert.deepEqual(errors,[]);
+
 }finally{await browser.close();await new Promise(r=>server.close(r));}
