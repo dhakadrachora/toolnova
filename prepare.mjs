@@ -5,8 +5,7 @@ import {build} from 'esbuild';import {mkdir,cp,readdir,readFile,writeFile,rm} fr
 const output='dist';await rm(output,{recursive:true,force:true});await mkdir(output,{recursive:true});for(const e of await readdir('.',{withFileTypes:true})){if(e.name==='assets'||(e.isDirectory()&&!e.name.startsWith('.')&&!['node_modules','dist','tests'].includes(e.name))||['index.html','robots.txt','sitemap.xml','404.html','1a2aa9869a74b44ca4b9ad1ae53cd165.txt','google479d07a73cf8816c.html','vercel.json'].includes(e.name))await cp(e.name,join(output,e.name),{recursive:true});}
 const v=join(output,'assets','vendor');await mkdir(v,{recursive:true});await build({stdin:{contents:'import JSZip from "jszip";export default JSZip;',resolveDir:process.cwd()},bundle:true,format:'esm',platform:'browser',minify:true,outfile:join(v,'zip.mjs')});await build({stdin:{contents:'export * from "pdf-lib";',resolveDir:process.cwd()},bundle:true,format:'esm',platform:'browser',minify:true,outfile:join(v,'pdf-lib.mjs')});await build({stdin:{contents:'import QRCode from "qrcode";export default QRCode;',resolveDir:process.cwd()},bundle:true,format:'esm',platform:'browser',minify:true,outfile:join(v,'qr.mjs')});for(const f of ['pdf.mjs','pdf.worker.mjs'])await cp(join('node_modules/pdfjs-dist/build',f),join(v,f));for(const d of ['cmaps','standard_fonts'])await cp(join('node_modules/pdfjs-dist',d),join(v,d),{recursive:true});
 // Discover all real static HTML routes, including nested Hindi tools.
-const hindi50='hi/compress-image-to-50kb';
-const english50='compress-image-to-50kb';
+const bilingualTools=['compress-image-to-20kb','compress-image-to-50kb','signature-resizer','jpg-to-pdf','merge-pdf'];
 const publicOrigin=new URL(process.env.SITE_URL||'https://toolnova-nine.vercel.app').origin;
 const pages=await publicPages(output);
 const available=new Set(pages);
@@ -45,11 +44,13 @@ await addToolGuides(output);
        html=html.replace('</head>',`<script type="application/ld+json">${JSON.stringify(crumbs).replace(/</g,'\\u003c')}</script></head>`);
      }
    }
-   if(route===english50||route===hindi50){
-     const bilingual=[['en',english50],['hi',hindi50],['x-default',english50]].map(([language,target])=>
+   const englishRoute=route.startsWith('hi/')?route.slice(3):route;
+   if(bilingualTools.includes(englishRoute)&&available.has(englishRoute)&&available.has('hi/'+englishRoute)){
+     const hindiRoute='hi/'+englishRoute;
+     const bilingual=[['en',englishRoute],['hi',hindiRoute],['x-default',englishRoute]].map(([language,target])=>
        '<link rel="alternate" hreflang="'+language+'" href="'+publicOrigin+'/'+target+'/">').join('');
      html=html.replace('</head>',bilingual+'</head>');
-
+     if(route===englishRoute&&!html.includes('href="/'+hindiRoute+'/"'))html=html.replace(/(<\/h1>)/,'$1<p><a href="/'+hindiRoute+'/" lang="hi" hreflang="hi">यह टूल हिंदी में इस्तेमाल करें</a></p>');
    }
    const prepared=applySeoHead(addPracticalGuide(polishPage(html,route),route),route,publicOrigin,available);
    await writeFile(file,prepared.html);

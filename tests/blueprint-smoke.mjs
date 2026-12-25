@@ -83,7 +83,7 @@ try{
   assert.equal(await page.locator('#intent-results a[href="/'+route+'/"]').isVisible(),true,route+' keyword search');
  }
  // Each added observed phrase must discover its exact working route.
- const observed=[["resize-image-300x300","300x300 image converter 100 kb"],["json-to-csv","json to csv excel"],["age-calculator","age calculator for govt exams"],["json-to-csv","json to csv file converter"],["age-calculator","age calculator by dob online"],["meta-checker","meta title and description preview tool"],["meta-checker","title tag and meta description preview"],["meta-checker","google search snippet preview"],["compress-pdf","compress scanned pdf file size"],["compress-pdf","compress scanned pdf online"],["cuet-pg-2027-document-checklist","cuet pg 2027 documents required"],["flip-image","flip image online horizontal"],["hi/compress-image-to-50kb","photo ko 50 kb mein kaise karen"],["hi/compress-image-to-50kb","photo ko 50 kb se kam kaise kare"],["image-brightness","photo brightness editor"],["lowercase-text","lowercase letters converter"],["upi-qr-generator","upi qr code generator with amount"],["upi-qr-generator","upi qr code generator without amount"],["remove-image-metadata","remove image metadata online"],["resize-image","resize image to exact pixels online"],["resume-builder","resume maker fresher pdf"],["resume-builder","resume builder for freshers with no experience"],["signature-resizer","signature resize 10 to 20 kb"],["signature-resizer","signature resize width and height in px"],["uppercase-text","caps text converter"],["solid-background-remover","solid color background remover"],["typing-speed-test","hindi english typing test"],["typing-speed-test","typing speed test hindi online"],["typing-speed-test","typing speed test hindi & english"],["compress-image-to-10kb","10 kb photo size converter"],["compress-image-to-15kb","compress image to 15 kb jpg"],["compress-image-to-20kb","compress image to 20 kb jpg"],["compress-image-to-25kb","compress photo to 25 kb"],["compress-image-to-30kb","compress image to 30 kb jpg"],["compress-image-to-40kb","compress image to 40 kb jpg"],["compress-image-to-50kb","50 kb photo size converter"],["compress-image-to-60kb","compress photo to 60 kb"],["compress-image-to-75kb","compress photo to 75 kb"],["compress-image-to-100kb","compress image to 100 kb jpg"],["compress-image-to-150kb","compress image to 150 kb jpg"],["compress-image-to-200kb","compress image to 200 kb jpg"],["compress-image-to-300kb","300 kb picture size"],["compress-image-to-300kb","photo 300kb jpg"],["compress-image-to-300kb","compress photo 300kb"],["compress-image-to-500kb","compress image to 500 kb jpg"],["resize-image-100x100","100x100 image resizer"],["resize-image-150x150","150x150 image resizer"],["resize-image-200x200","200x200 image resizer"],["resize-image-300x300","resize 300x300"],["resize-image-300x300","photo resizer 300x300"],["resize-image-300x300","300x300 photo resize online"],["resize-image-600x600","600x600 image resizer"],["resize-image-1080x1080","1080x1080 image resizer"],["resize-image-1080x1920","1080x1920 image resizer"],["resize-image-1200x628","image resizer 1200x628"],["solar-subsidy-estimator","solar rooftop subsidy calculator"],["sip-calculator","sip calculator monthly investment"]];
+ const observed=[["hi/compress-image-to-20kb","फोटो 20 kb jpg में कन्वर्ट"],["hi/compress-image-to-20kb","photo ko 20 kb mein kaise banaen"],["hi/signature-resizer","सिग्नेचर साइज"],["hi/signature-resizer","signature resize hindi"],["hi/jpg-to-pdf","फोटो से pdf कैसे बनाएं"],["hi/jpg-to-pdf","jpg to pdf converter hindi"],["hi/merge-pdf","pdf join kaise kare"],["hi/merge-pdf","merge pdf hindi"],["resize-image-300x300","300x300 image converter 100 kb"],["json-to-csv","json to csv excel"],["age-calculator","age calculator for govt exams"],["json-to-csv","json to csv file converter"],["age-calculator","age calculator by dob online"],["meta-checker","meta title and description preview tool"],["meta-checker","title tag and meta description preview"],["meta-checker","google search snippet preview"],["compress-pdf","compress scanned pdf file size"],["compress-pdf","compress scanned pdf online"],["cuet-pg-2027-document-checklist","cuet pg 2027 documents required"],["flip-image","flip image online horizontal"],["hi/compress-image-to-50kb","photo ko 50 kb mein kaise karen"],["hi/compress-image-to-50kb","photo ko 50 kb se kam kaise kare"],["image-brightness","photo brightness editor"],["lowercase-text","lowercase letters converter"],["upi-qr-generator","upi qr code generator with amount"],["upi-qr-generator","upi qr code generator without amount"],["remove-image-metadata","remove image metadata online"],["resize-image","resize image to exact pixels online"],["resume-builder","resume maker fresher pdf"],["resume-builder","resume builder for freshers with no experience"],["signature-resizer","signature resize 10 to 20 kb"],["signature-resizer","signature resize width and height in px"],["uppercase-text","caps text converter"],["solid-background-remover","solid color background remover"],["typing-speed-test","hindi english typing test"],["typing-speed-test","typing speed test hindi online"],["typing-speed-test","typing speed test hindi & english"],["compress-image-to-10kb","10 kb photo size converter"],["compress-image-to-15kb","compress image to 15 kb jpg"],["compress-image-to-20kb","compress image to 20 kb jpg"],["compress-image-to-25kb","compress photo to 25 kb"],["compress-image-to-30kb","compress image to 30 kb jpg"],["compress-image-to-40kb","compress image to 40 kb jpg"],["compress-image-to-50kb","50 kb photo size converter"],["compress-image-to-60kb","compress photo to 60 kb"],["compress-image-to-75kb","compress photo to 75 kb"],["compress-image-to-100kb","compress image to 100 kb jpg"],["compress-image-to-150kb","compress image to 150 kb jpg"],["compress-image-to-200kb","compress image to 200 kb jpg"],["compress-image-to-300kb","300 kb picture size"],["compress-image-to-300kb","photo 300kb jpg"],["compress-image-to-300kb","compress photo 300kb"],["compress-image-to-500kb","compress image to 500 kb jpg"],["resize-image-100x100","100x100 image resizer"],["resize-image-150x150","150x150 image resizer"],["resize-image-200x200","200x200 image resizer"],["resize-image-300x300","resize 300x300"],["resize-image-300x300","photo resizer 300x300"],["resize-image-300x300","300x300 photo resize online"],["resize-image-600x600","600x600 image resizer"],["resize-image-1080x1080","1080x1080 image resizer"],["resize-image-1080x1920","1080x1920 image resizer"],["resize-image-1200x628","image resizer 1200x628"],["solar-subsidy-estimator","solar rooftop subsidy calculator"],["sip-calculator","sip calculator monthly investment"]];
  for(const [route,phrase] of observed){
   await page.locator('#search').fill(phrase);
   assert.equal(await page.locator('#intent-results a[href="/'+route+'/"]').isVisible(),true,route+' observed search '+phrase);
@@ -328,6 +328,47 @@ try{
  assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://toolnova-nine.vercel.app/compress-image-to-100kb/');
  assert.ok(sitemap.includes('https://toolnova-nine.vercel.app/compress-image-to-100kb/'));
  console.log('PASS 50 KB English/Hindi pages, strict byte limit, reciprocal alternates and self-canonical 100 KB preset');
+ for(const slug of ['compress-image-to-20kb','compress-image-to-50kb','signature-resizer','jpg-to-pdf','merge-pdf']){
+  const paths=['/'+slug+'/','/hi/'+slug+'/'];
+  for(const [i,route] of paths.entries()){
+    await page.goto(base+route);
+    assert.equal(await page.locator('html').getAttribute('lang'),i?'hi':'en');
+    assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://toolnova-nine.vercel.app'+route);
+    for(const [j,lang] of ['en','hi'].entries())assert.equal(await page.locator('link[rel=alternate][hreflang='+lang+']').getAttribute('href'),'https://toolnova-nine.vercel.app'+paths[j]);
+    assert.equal(await page.locator('link[rel=alternate][hreflang=x-default]').getAttribute('href'),'https://toolnova-nine.vercel.app'+paths[0]);
+    assert.ok(sitemap.includes('https://toolnova-nine.vercel.app'+route));
+    assert.ok(await page.locator('a[href="'+paths[1-i]+'"]').count());
+  }
+ }
+ for(const [slug,cap] of [['compress-image-to-20kb',20000],['compress-image-to-50kb',50000]]){
+  await page.goto(base+'/hi/'+slug+'/');
+  await page.locator('#file').setInputFiles({name:'invalid.txt',mimeType:'text/plain',buffer:Buffer.from('bad')});
+  await page.locator('#status.error').waitFor({state:'visible'});assert.match(await page.locator('#status').innerText(),/इमेज फ़ाइल चुनें/);
+  await page.locator('#file').setInputFiles(file);await page.locator('#run').click();await page.locator('#download').waitFor({state:'visible'});
+  const jpg=await checkDownload(page.locator('#download'));assert.equal(jpg.subarray(0,2).toString('hex'),'ffd8');assert.ok(jpg.length<=cap);
+  assert.match(await page.locator('#status').innerText(),/तैयार/);assert.match(await page.locator('#after-size').innerText(),/बाइट/);
+ }
+ await page.goto(base+'/hi/signature-resizer/');
+ await page.locator('#file').setInputFiles(file);
+ await page.locator('#exam-preset').selectOption('ibps-sign');
+ assert.match(await page.locator('#exam-note').innerText(),/वर्तमान सूचना जाँचें/);
+ await page.locator('#run').click();await page.locator('#download').waitFor({state:'visible'});
+ const hindiSignature=await checkDownload(page.locator('#download'));
+ assert.ok(hindiSignature.length<=20000);
+ if(hindiSignature.length<10000)assert.match(await page.locator('#status').innerText(),/प्रीसेट की 10 KB न्यूनतम सीमा/);
+ assert.deepEqual(await page.locator('#output-preview').evaluate(async i=>{await i.decode();return [i.naturalWidth,i.naturalHeight]}),[140,60]);
+ assert.match(await page.locator('#status').innerText(),/तैयार/);
+ await page.goto(base+'/hi/jpg-to-pdf/');
+ await page.locator('#file').setInputFiles([file,{...file,name:'sample-two.jpg'}]);await page.locator('#run').click();await page.locator('#download').waitFor({state:'visible'});
+ assert.equal((await PDFDocument.load(await checkDownload(page.locator('#download')))).getPageCount(),2);assert.match(await page.locator('#status').innerText(),/2 पन्ने/);assert.match(await page.locator('#fileinfo').innerText(),/2 फोटो चुनी/);
+ await page.goto(base+'/hi/merge-pdf/');
+ await dropFiles([f1,f2]);assert.match(await page.locator('#merge-selection').innerText(),/2 PDF चुनी/);
+ await page.getByRole('button',{name:'ऊपर ले जाएँ second-file.pdf'}).click();
+ await page.locator('#go').click();await page.locator('#download').waitFor({state:'visible'});
+ assert.deepEqual((await PDFDocument.load(await checkDownload(page.locator('#download')))).getPages().map(p=>p.getWidth()),[210,210,300,300]);assert.match(await page.locator('#status').innerText(),/तैयार/);
+ await dropFiles([{name:'invalid.txt',type:'text/plain',bytes:[1]}]);assert.match(await page.locator('#status').innerText(),/केवल PDF/);assert.equal(await page.locator('#download').isVisible(),false);
+ await page.locator('#file').setInputFiles([a,b]);await page.locator('#go').click();await page.locator('#download').waitFor({state:'visible'});assert.equal((await PDFDocument.load(await checkDownload(page.locator('#download')))).getPageCount(),4);
+ console.log('PASS five Hindi tool pairs, actual JPEG and PDF outputs, translated status/error/controls, strict limits and reciprocal language links');
 
  // Supplement coverage for every remaining live tool/preset route, on the exact current source.
  const basicRoutes=['/compress-image/','/compress-image-to-10kb/','/compress-image-to-100kb/','/resize-image/'];
@@ -403,8 +444,8 @@ try{
 
  // Responsive and local-load audit for every existing page at phone sizes.
  const allPublic=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).pathname);
- assert.equal(allPublic.length,79);
- const representative=['/','/resize-image-300x300/','/compress-image-to-20kb/','/json-to-csv/','/sip-calculator/','/hi/cuet-pg-2027-document-checklist/','/hi/','/merge-pdf/','/contact/'];
+ assert.equal(allPublic.length,83);
+ const representative=['/','/resize-image-300x300/','/compress-image-to-20kb/','/json-to-csv/','/sip-calculator/','/hi/cuet-pg-2027-document-checklist/','/hi/','/merge-pdf/','/contact/','/hi/compress-image-to-20kb/','/hi/compress-image-to-50kb/','/hi/signature-resizer/','/hi/jpg-to-pdf/','/hi/merge-pdf/'];
  const layoutErrors=[];
  const timing=[];
  const checkLayout=async(route,width)=>{
@@ -431,6 +472,7 @@ try{
   if(route==='/hi/'){
    const grid=await page.locator('.hindi-tool-grid').evaluate(el=>({cols:getComputedStyle(el).gridTemplateColumns.split(' ').length,descriptions:[...el.querySelectorAll('.tile p')].map(e=>e.textContent.trim()),count:el.querySelectorAll('.tile').length}));
    assert.equal(grid.cols,width>=851?4:2);assert.equal(grid.count,8);assert.equal(grid.descriptions.length,8);assert.ok(grid.descriptions.every(Boolean));
+   for(const slug of ['compress-image-to-20kb','compress-image-to-50kb','signature-resizer','jpg-to-pdf','merge-pdf'])assert.equal(await page.locator('.hindi-tool-grid a[href="/hi/'+slug+'/"]').count(),1);
   }
   if(route==='/contact/'){
    assert.equal(await page.locator('#report-template').count(),1);assert.ok((await page.locator('#report-template').inputValue()).includes('Tool name'));
@@ -451,8 +493,8 @@ try{
  console.log('PASS all '+allPublic.length+' pages at 360px and 390px, '+representative.length+' desktop pages, touch targets and zero third-party resource requests');
  console.log('UI_LOCAL_TIMING '+JSON.stringify(timing));
  // One-time low-resolution review snapshots for the redesign PR; no user data.
- if(['premium-responsive-ui','polish-four-qa-issues-dec25'].includes(process.env.GITHUB_HEAD_REF)||process.env.TOOLNOVA_UI_SCREENSHOTS==='1'){
-  for(const [route,width,height,label] of [['/',360,820,'home-360'],['/resize-image-300x300/',390,820,'resizer-390'],['/hi/cuet-pg-2027-document-checklist/',390,820,'cuet-390'],['/',1440,900,'home-1440'],['/#form-tools',360,820,'cuet-card-360'],['/#form-tools',1440,900,'cuet-card-1440'],['/hi/',390,820,'hindi-390'],['/hi/',1440,900,'hindi-1440'],['/merge-pdf/',390,820,'merge-390'],['/merge-pdf/',1440,900,'merge-1440'],['/contact/',390,820,'contact-390']]){
+ if(['premium-responsive-ui','polish-four-qa-issues-dec25','hindi-core-tools-dec25'].includes(process.env.GITHUB_HEAD_REF)||process.env.TOOLNOVA_UI_SCREENSHOTS==='1'){
+  for(const [route,width,height,label] of [['/',360,820,'home-360'],['/resize-image-300x300/',390,820,'resizer-390'],['/hi/cuet-pg-2027-document-checklist/',390,820,'cuet-390'],['/',1440,900,'home-1440'],['/#form-tools',360,820,'cuet-card-360'],['/#form-tools',1440,900,'cuet-card-1440'],['/hi/',390,820,'hindi-390'],['/hi/',1440,900,'hindi-1440'],['/merge-pdf/',390,820,'merge-390'],['/merge-pdf/',1440,900,'merge-1440'],['/contact/',390,820,'contact-390'],['/hi/compress-image-to-20kb/',390,820,'hi20-390'],['/hi/compress-image-to-50kb/',390,820,'hi50-390'],['/hi/signature-resizer/',390,820,'hisign-390'],['/hi/jpg-to-pdf/',390,820,'hijpgpdf-390'],['/hi/merge-pdf/',390,820,'himerge-390'],['/hi/merge-pdf/',1440,900,'himerge-1440']]){
    await page.setViewportSize({width,height});await page.goto(base+route,{waitUntil:'load'});
    const snap=await page.screenshot({type:'jpeg',quality:53,fullPage:false});
    console.log('UI_VISUAL_'+label+' '+snap.toString('base64'));
