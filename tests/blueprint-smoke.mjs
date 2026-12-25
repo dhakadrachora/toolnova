@@ -35,7 +35,16 @@ try{
  for(const route of ['/hi/cuet-pg-2027-document-checklist/','/cuet-pg-2027-document-checklist/']){
    const response=await page.request.get(base+route);
    assert.equal(response.status(),200);
-   assert.match(await response.text(),/<html lang="(?:hi|en)">/);
+   const content=await response.text();
+   assert.match(content,/<html lang="(?:hi|en)">/);
+   assert.match(content,/Notice_20261221224400\.pdf/);
+   assert.match(content,/CUET_PG_2027_FA_Qs_0841dd1b37\.pdf/);
+   assert.match(content,/CUET_PG_Information_Bulletin_db3ff863f3\.pdf/);
+   assert.match(content,/10[–-]200 KB/);
+   assert.match(content,/10[–-]50 KB/);
+   assert.match(content,/50[–-]300 KB/);
+   assert.match(content,/href="\/compress-image-to-200kb\/"/);
+   assert.doesNotMatch(content,/before the CUET PG 2027 form opens/);
  }
  assert.equal(await page.locator('#noresults').isVisible(),false);
  assert.equal(await page.locator('#noresults').textContent(),'');
@@ -212,6 +221,18 @@ try{
   await page.locator('#file').setInputFiles([]);
   assert.equal(await page.locator('#download').isVisible(),false,route+' stale download');
  }
+ await page.goto(base+'/resize-image-300x300/');
+ assert.equal(await page.locator('#w').inputValue(),'300');
+ assert.equal(await page.locator('#h').inputValue(),'300');
+ await page.locator('#file').setInputFiles(file);
+ await page.locator('#resize-cap').fill('100');
+ await page.locator('#go').click();
+ await page.locator('#download').waitFor({state:'visible'});
+ const fixed100=await checkDownload(page.locator('#download'));
+ assert.equal(fixed100.subarray(0,2).toString('hex'),'ffd8');
+ assert.ok(fixed100.length<=100000,'strict 100 KB cap at 300 × 300');
+ assert.deepEqual(await page.locator('#outimg').evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight]}),[300,300]);
+ console.log('PASS 300 × 300 pixel JPEG and strict 100 KB combined requirement');
  await page.goto(base+'/compress-image-to-300kb/');
  await page.locator('#file').setInputFiles(file);
  await page.locator('#min-cap').fill('100');
