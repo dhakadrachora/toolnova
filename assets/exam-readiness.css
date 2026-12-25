@@ -1,0 +1,7 @@
+.checklist-item{padding:12px 14px;margin:14px 0;border:1px solid #d5e2e6;border-radius:12px;background:#f9fcfb;min-width:0}
+.checklist-item label{margin:0;font-weight:750}.checklist-item p{margin:7px 0;overflow-wrap:anywhere}
+.checklist-item [data-next-note]{color:var(--muted);font-size:.88rem}
+.checklist-item [data-next-link]{font-weight:720;display:inline-flex;align-items:center;min-height:44px}
+#readiness-result{margin-top:20px;padding:19px;background:#edf7f3;border-radius:12px;border:1px solid #bfdfd2;overflow-wrap:anywhere}
+#readiness-next li{padding:0 0 12px}#readiness-next a{min-height:44px;display:inline-flex;align-items:center}
+@media(max-width:420px){.checklist-item{padding:11px} #readiness-result{padding:14px}}
