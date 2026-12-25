@@ -1,9 +1,12 @@
 const rules = {
  match: ['Check your name and date of birth on your Class 10 certificate or marksheet. Use those details on the application. If another document differs, consult NTA before submitting.', 'NTA CUET PG notices','https://nta.gov.in/exams/cuet-pg/'],
  aadhaar: ['If your Aadhaar details are wrong or outdated, check UIDAI’s official update guidance.', 'UIDAI update guidance','https://uidai.gov.in/en/updating-data-on-aadhaar'],
- locker: ['If you are using DigiLocker, check Re-KYC on your own account. Use your own credentials for the official application.', 'DigiLocker','https://www.digilocker.gov.in/'],
+ locker: ['Complete DigiLocker Re-KYC before registration under NTA FAQ question 7; check the official passport-based alternative for eligible non-Indian/OCI applicants or NRIs without Aadhaar.', 'DigiLocker','https://www.digilocker.gov.in/'],
  category: ['Check the details and validity of your applicable category certificate. Follow the latest NTA bulletin for final requirements.', 'NTA CUET PG notices','https://nta.gov.in/exams/cuet-pg/'],
- disability: ['If applicable, check the details and validity of your UDID or disability certificate.', 'Official UDID portal','https://www.swavlambancard.gov.in/']
+ disability: ['If applicable, check the validity of your disability/UDID and writing-limitation certificates and each readable 50–300 KB PDF.', 'Official UDID portal','https://www.swavlambancard.gov.in/'],
+ livephoto: ['Get your camera/webcam or the official registered-mobile QR option ready for live capture in the NTA form. A separate scanned photo cannot replace live capture.', 'NTA CUET PG notices','https://nta.gov.in/exams/cuet-pg/'],
+ scannedphoto: ['Check your own recent scanned colour passport photo, white background, about 80% face visible including ears and no mask, readable JPG/JPEG 10–200 KB. If oversized, compress and check the minimum and clarity too.', '200 KB photo compressor','/compress-image-to-200kb/'],
+ signature: ['Check your own readable scanned signature in JPG/JPEG, 10–50 KB. If oversized, compress and verify the actual minimum and legibility.', '50 KB JPG compressor','/compress-image-to-50kb/']
 };
 function pending(answers) {
   return Object.keys(rules).filter(k => !['ok', 'na'].includes(answers[k])).map(k => rules[k]);
