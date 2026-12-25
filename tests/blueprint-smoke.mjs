@@ -76,12 +76,21 @@ try{
  assert.ok(await page.locator('#tools a[href="/resize-image-300x300/"]:visible').count());
  await page.locator('#search').fill('300 kb jpg converter');
  assert.ok(await page.locator('#tools a[href="/compress-image-to-300kb/"]:visible').count());
- // Each of the 64 tool or preset routes must return a working direct result.
+ // Each mapped tool or preset route must return a working direct result.
  assert.equal(await page.locator('#intent-results .intent-result').count(),keywordIntent.size);
  for(const [route,item] of keywordIntent){
   await page.locator('#search').fill(item.keyword);
   assert.equal(await page.locator('#intent-results a[href="/'+route+'/"]').isVisible(),true,route+' keyword search');
  }
+ // Each added observed phrase must discover its exact working route.
+ const observed=[["json-to-csv","json to csv file converter"],["age-calculator","age calculator by dob online"],["meta-checker","meta title and description preview tool"],["meta-checker","title tag and meta description preview"],["meta-checker","google search snippet preview"],["compress-pdf","compress scanned pdf file size"],["compress-pdf","compress scanned pdf online"],["cuet-pg-2027-document-checklist","cuet pg 2027 documents required"],["flip-image","flip image online horizontal"],["hi/compress-image-to-50kb","photo ko 50 kb mein kaise karen"],["hi/compress-image-to-50kb","photo ko 50 kb se kam kaise kare"],["image-brightness","photo brightness editor"],["lowercase-text","lowercase letters converter"],["upi-qr-generator","upi qr code generator with amount"],["upi-qr-generator","upi qr code generator without amount"],["remove-image-metadata","remove image metadata online"],["resize-image","resize image to exact pixels online"],["resume-builder","resume maker fresher pdf"],["resume-builder","resume builder for freshers with no experience"],["signature-resizer","signature resize 10 to 20 kb"],["signature-resizer","signature resize width and height in px"],["uppercase-text","caps text converter"],["solid-background-remover","solid color background remover"],["typing-speed-test","hindi english typing test"],["typing-speed-test","typing speed test hindi online"],["typing-speed-test","typing speed test hindi & english"],["compress-image-to-10kb","10 kb photo size converter"],["compress-image-to-15kb","compress image to 15 kb jpg"],["compress-image-to-20kb","compress image to 20 kb jpg"],["compress-image-to-25kb","compress photo to 25 kb"],["compress-image-to-30kb","compress image to 30 kb jpg"],["compress-image-to-40kb","compress image to 40 kb jpg"],["compress-image-to-50kb","50 kb photo size converter"],["compress-image-to-60kb","compress photo to 60 kb"],["compress-image-to-75kb","compress photo to 75 kb"],["compress-image-to-100kb","compress image to 100 kb jpg"],["compress-image-to-150kb","compress image to 150 kb jpg"],["compress-image-to-200kb","compress image to 200 kb jpg"],["compress-image-to-300kb","300 kb picture size"],["compress-image-to-300kb","photo 300kb jpg"],["compress-image-to-300kb","compress photo 300kb"],["compress-image-to-500kb","compress image to 500 kb jpg"],["resize-image-100x100","100x100 image resizer"],["resize-image-150x150","150x150 image resizer"],["resize-image-200x200","200x200 image resizer"],["resize-image-300x300","resize 300x300"],["resize-image-300x300","photo resizer 300x300"],["resize-image-300x300","300x300 photo resize online"],["resize-image-600x600","600x600 image resizer"],["resize-image-1080x1080","1080x1080 image resizer"],["resize-image-1080x1920","1080x1920 image resizer"],["resize-image-1200x628","image resizer 1200x628"],["solar-subsidy-estimator","solar rooftop subsidy calculator"],["sip-calculator","sip calculator monthly investment"]];
+ for(const [route,phrase] of observed){
+  await page.locator('#search').fill(phrase);
+  assert.equal(await page.locator('#intent-results a[href="/'+route+'/"]').isVisible(),true,route+' observed search '+phrase);
+ }
+ await page.locator('#search').fill('resize 300x365');
+ assert.equal(await page.locator('#intent-results a[href="/resize-image-300x300/"]').isVisible(),false,'wrong dimensions must not point to fixed 300x300');
+ console.log('PASS '+keywordIntent.size+' primary and '+observed.length+' newly observed query aliases, wrong preset excluded');
  await page.locator('#search').fill('not-a-tool-c19');
  assert.equal(await page.locator('#noresults').isVisible(),true);
  assert.equal(await page.locator('#noresults').textContent(),'No tools found. Try another search.');
