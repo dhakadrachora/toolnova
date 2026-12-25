@@ -436,6 +436,8 @@ try{
    assert.equal(await page.locator('#report-template').count(),1);assert.ok((await page.locator('#report-template').inputValue()).includes('Tool name'));
    assert.equal(await page.locator('form').count(),0,'no deceptive support submission');
    assert.equal(await page.locator('a[href="https://github.com/dhakadrachora/toolnova/issues"]').count(),1);
+   assert.equal(await page.locator('a[href="mailto:photogram.grievance@gmail.com?subject=ToolNova%20support"]').count(),2);
+   assert.deepEqual(await page.locator('a[href^="mailto:"]').evaluateAll(as=>[...new Set(as.map(a=>a.getAttribute('href')))]),['mailto:photogram.grievance@gmail.com?subject=ToolNova%20support']);
   }
   if(representative.includes(route))timing.push({route,width,heroHeight:metrics.heroHeight,loadMs:metrics.loadMs,fcpMs:metrics.fcpMs,resources:metrics.resources,bytes:metrics.bytes});
  };
