@@ -1,6 +1,9 @@
 // Search intent is mapped to existing, working tools; no fabricated rankings,
 // ratings, search volume, hidden keyword blocks or new doorway pages.
 const rows = [
+['json-to-csv','JSON to CSV converter','JSON to CSV Converter Online | ToolNova','Convert a flat JSON array into a CSV table in your browser. Validate input, review formula-like cells, and download UTF-8 CSV.','json array to csv; json csv download; convert flat json records; json spreadsheet converter','Text'],
+['age-calculator','age calculator by date of birth','Age Calculator by Date of Birth | ToolNova','Calculate calendar years, months and days between two dates with a clear month-end convention and total elapsed days.','age calculator online; date of birth age; calculate age as of date; age in years months days; उम्र कैलकुलेटर','Text'],
+['meta-checker','meta title and description preview','Meta Checker – Google & X Text Preview | ToolNova','Preview illustrative Google and X text cards from a title, description and optional URL. No live metadata or indexing check.','meta checker; seo title preview; google snippet preview; social card text preview; meta description preview','Text'],
 ['base64-decoder','Base64 decoder online','Base64 Decoder Online (UTF-8 Text) | ToolNova','Decode standard Base64 to readable UTF-8 text in your browser. Copy the result; invalid or non-text input is rejected.','base64 decode string; decode base64 utf8; base64 to text','Text'],
 ['base64-encoder','Base64 encoder online','Base64 Encoder Online (UTF-8 Text) | ToolNova','Encode plain text and Unicode into standard Base64, then copy the result. Base64 is encoding, not encryption.','text to base64; encode base64 string; utf8 encoder','Text'],
 ['blur-image','blur image online','Blur Image Online – Adjustable Photo Blur | ToolNova','Blur an entire photo with an adjustable 0–20 filter. Preview the result and save a JPEG; not a targeted redaction tool.','photo blur; blur picture; blur filter','Image'],
