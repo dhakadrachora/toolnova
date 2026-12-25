@@ -12,7 +12,7 @@ const hiText={
 function localized(text,error=false){
  if(!hindiUI)return text;
  if(hiText[text])return hiText[text];
- if(text.startsWith('Ready · '))return text.replace('Ready · ','तैयार · ').replace(/(\\d+) pages\\b/,'$1 पन्ने').replace(/Below the preset minimum of (\\d+) KB; do not submit this file without checking your form\\./,'प्रीसेट की $1 KB न्यूनतम सीमा से कम; फॉर्म की शर्त जाँचे बिना इसे जमा न करें।');
+ if(text.startsWith('Ready · '))return text.replace('Ready · ','तैयार · ').replace(/([0-9]+) pages/,'$1 पन्ने').replace(/Below the preset minimum of ([0-9]+) KB; do not submit this file without checking your form[.]/,'प्रीसेट की $1 KB न्यूनतम सीमा से कम; फॉर्म की शर्त जाँचे बिना इसे जमा न करें।');
  return error?'फ़ाइल प्रोसेस नहीं हो सकी। फ़ॉर्मेट, साइज़ और फ़ाइल की स्थिति जाँचें।':text;
 }
 const byteLabel=hindiUI?' बाइट)':' bytes)';
