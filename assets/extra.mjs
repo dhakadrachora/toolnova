@@ -1,4 +1,10 @@
 const $=id=>document.getElementById(id), mode=document.querySelector('script[data-mode]').dataset.mode, val=id=>$(id)?.value, num=id=>Number(val(id));let url;const resizeCap=mode==="resize"?$("resize-cap"):null, decimalCap=(mode==="cap"&&$("cap")?.dataset?.unit==="decimal")||Boolean(resizeCap),sizeUnit=decimalCap?1000:1024;
+const nabardPresets=new Map([
+ ['nabard-thumb',{w:240,h:240,min:20000,max:50000,label:'NABARD Grade A • own thumb impression'}],
+ ['nabard-declaration',{w:800,h:400,min:50000,max:100000,label:'NABARD Grade A • own handwritten declaration'}],
+]);
+const presetPicker=resizeCap?$('nabard-preset'):null;
+let activeNabardPreset=null;
 const textModes=new Set('upper lower title spaces dedupe sort reverse json urlenc urldec b64enc b64dec'.split(' '));
 const pdfModes=new Set(['merge','split','pdfrotate','pdfcompress','pdfjpg']);
 const pdfInputIds=['file','pages','angle','scale','page','all-pages','pdf-min-kb','pdf-max-kb','pdf-raster-confirm'];
@@ -42,9 +48,11 @@ if(resizeCap){
   if(resizeCap.validity.badInput||(raw!==''&&!/^[0-9]+$/.test(raw)))throw Error('Enter a whole KB limit from 1 to 10000.');
   const cap=raw===''?null:Number(raw)*1000;
   if(cap!==null&&(!Number.isSafeInteger(cap)||cap<1000||cap>10000000))throw Error('Enter a whole KB limit from 1 to 10000.');
-  let result=await blob(c);
+  const preset=activeNabardPreset;
+  if(preset&&(c.width!==preset.w||c.height!==preset.h||cap!==preset.max||val('fit')!=='contain'))throw Error('Preset settings changed. Reselect the preset to continue.');
+  let result=await blob(c,'image/jpeg',preset?1:.92);
   if(cap!==null&&result.size>cap){
-    let lo=.02,hi=.92;
+    let lo=.02,hi=preset?1:.92;
     result=await blob(c,'image/jpeg',lo);
     if(result.size>cap)throw Error('Cannot meet this KB limit at the selected dimensions. Try a higher limit or, if allowed, smaller dimensions.');
     for(let k=0;k<11;k++){
@@ -52,8 +60,9 @@ if(resizeCap){
       if(candidate.size<=cap){result=candidate;lo=q;}else hi=q;
     }
   }
+  if(preset&&result.size<preset.min)throw Error('Below the required '+(preset.min/1000)+' KB minimum. At the chosen dimensions the result is '+fileSize(result.size)+'. Use a sharper, higher-resolution scan and retry. No file was produced; do not add fake padding.');
   output(result,'toolnova-'+c.width+'x'+c.height+'.jpg');
-  status('Ready · '+c.width+' × '+c.height+' pixels · '+fileSize(result.size));
+  status('Ready · '+c.width+' × '+c.height+' pixels · '+fileSize(result.size)+(preset?' · Within preset byte range. Check readability and source scan DPI separately.':''));
 }else output(await blob(c),'toolnova-'+mode+'.jpg');}finally{i.close();}}
 function pageList(v,n){let set=new Set();for(let part of v.split(',')){let m=part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);if(!m)throw Error('Use page numbers like 1,3-5.');let a=+m[1],b=+(m[2]||a);if(a<1||b<a||b>n)throw Error('Page range outside document.');for(let x=a;x<=b;x++)set.add(x-1);}return [...set];}
 let mergeFiles=[];
@@ -132,10 +141,34 @@ if(resizeSampleButton)resizeSampleButton.addEventListener('click',async()=>{
 });
 const resizeButtons=resizeCap?[...$('resize-presets').querySelectorAll('button[data-width][data-height]')]:[];
 if(resizeCap){
+  const lockedPresetControls=['w','h','fit','resize-cap'].map($);
+  const setNabardPreset=()=>{
+    const preset=nabardPresets.get(presetPicker.value);
+    activeNabardPreset=preset||null;
+    const note=$('nabard-preset-note');
+    for(const control of lockedPresetControls)control.disabled=Boolean(preset);
+    resizeButtons.forEach(button=>button.disabled=Boolean(preset));
+    if(preset){
+      $('w').value=preset.w;$('h').value=preset.h;$('fit').value='contain';resizeCap.value=preset.max/1000;
+      note.textContent=preset.label+' · '+preset.w+' × '+preset.h+' px, '+preset.min/1000+'–'+preset.max/1000+' KB. Output is blocked outside this range. Use your own real scan; scan DPI and visual requirements must be checked independently.';
+      if(resizeSampleButton){resizeSampleButton.disabled=true;sampleResizeFile=null;$('resize-sample-help').textContent='For this document preset, choose your own actual scanned image.';}
+    }else{
+      $('w').value=300;$('h').value=300;$('fit').value='crop';resizeCap.value='';
+      note.textContent='Choose a preset to lock preferred dimensions and the actual JPG byte range, or leave this on Custom for manual resizing.';
+      if(resizeSampleButton){resizeSampleButton.disabled=false;$('resize-sample-help').textContent='No photo needed. This uses a built-in illustration and applies your current settings.';}
+    }
+    resetResult();
+    status('Settings changed. Select Process to create a new image.');
+  };
+  if(presetPicker){
+    presetPicker.addEventListener('change',setNabardPreset);
+    const keys=new URLSearchParams(location.search).getAll('preset');
+    if(keys.length===1&&nabardPresets.has(keys[0])){presetPicker.value=keys[0];setNabardPreset();}
+  }
   for(const id of resizeControlIds)$(id).addEventListener(id==='file'||id==='fit'?'change':'input',()=>{
     if(id==='file'&&resizeSampleButton){
       sampleResizeFile=null;
-      $('resize-sample-help').textContent='No photo needed. This uses a built-in illustration and applies your current settings.';
+      $('resize-sample-help').textContent=activeNabardPreset?'For this document preset, use only your own genuine scanned image.':'No photo needed. This uses a built-in illustration and applies your current settings.';
     }
     resetResult();status('Settings changed. Select Process to create a new image.');
   });
@@ -145,7 +178,7 @@ if(resizeCap){
   });
 }
 function lockToolInputs(){
-  const controls=pdfModes.has(mode)?pdfInputIds.map($).filter(Boolean):resizeCap?[...resizeControlIds.map($),...resizeButtons,resizeSampleButton].filter(Boolean):otherControls;
+  const controls=pdfModes.has(mode)?pdfInputIds.map($).filter(Boolean):resizeCap?[...resizeControlIds.map($),...resizeButtons,resizeSampleButton,presetPicker].filter(Boolean):otherControls;
   const prior=controls.map(control=>control.disabled);
   for(const control of controls)control.disabled=true;
   return ()=>controls.forEach((control,i)=>{control.disabled=prior[i];});

@@ -91,6 +91,8 @@ jobs:
         run: node tests/tnpsc-photo-browser.mjs
       - name: Test PAN DSC photo and signature JPEG metadata
         run: node tests/pan-dsc-photo-browser.mjs
+      - name: Test NABARD document byte range presets
+        run: node tests/nabard-preset-browser.mjs
       - name: Test new local utilities
         run: node tests/local-utilities-browser.mjs
 
