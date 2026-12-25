@@ -384,7 +384,7 @@ try{
     resources:resources.length,bytes:resources.reduce((n,r)=>n+r.transferSize,nav?.transferSize||0),
     external:resources.filter(r=>!r.name.startsWith(location.origin+'/')&&!r.name.startsWith('blob:')&&!r.name.startsWith('data:')).map(r=>r.name)};
   });
-  if(metrics.scrollWidth>width||metrics.smallTarget.length||metrics.external.length)layoutErrors.push({route,width,...metrics});
+  if(metrics.scrollWidth>width||metrics.smallTarget.length||metrics.external.length||(route==='/'&&metrics.heroHeight>(width<700?610:420)))layoutErrors.push({route,width,...metrics});
   if(representative.includes(route))timing.push({route,width,heroHeight:metrics.heroHeight,loadMs:metrics.loadMs,fcpMs:metrics.fcpMs,resources:metrics.resources,bytes:metrics.bytes});
  };
  for(const width of [360,390]){
