@@ -350,14 +350,18 @@ try{
  console.log('PASS additional browser resume preview, print invocation, invalid reset');
  for(const route of ['/cuet-pg-2027-document-checklist/','/hi/cuet-pg-2027-document-checklist/']){
   await page.goto(base+route);
-  for(const [id,value] of [['match','no'],['aadhaar','ok'],['locker','unknown'],['category','na'],['disability','na']])await page.locator('#'+id).selectOption(value);
+  for(const [id,value] of [['match','no'],['aadhaar','ok'],['locker','unknown'],['category','na'],['disability','na'],['livephoto','no'],['scannedphoto','unknown'],['signature','no']])await page.locator('#'+id).selectOption(value);
   await page.locator('#quiz button[type=submit]').click();
-  assert.equal(await page.locator('#result').isVisible(),true);assert.equal(await page.locator('#next li').count(),2);
+  assert.equal(await page.locator('#result').isVisible(),true);assert.equal(await page.locator('#next li').count(),5);
+  const actions=await page.locator('#next a').evaluateAll(as=>as.map(x=>new URL(x.href).pathname));
+  assert.ok(actions.includes('/compress-image-to-200kb/'));assert.ok(actions.includes(route.startsWith('/hi/')?'/hi/compress-image-to-50kb/':'/compress-image-to-50kb/'));
   assert.ok((await page.locator('#next a').evaluateAll(as=>as.map(x=>x.href))).includes('https://nta.gov.in/exams/cuet-pg/'));
-  await page.locator('#match').selectOption('ok');await page.locator('#locker').selectOption('ok');await page.locator('#quiz button[type=submit]').click();
+  for(const id of ['match','locker','livephoto','scannedphoto','signature'])await page.locator('#'+id).selectOption('ok');await page.locator('#quiz button[type=submit]').click();
   assert.equal(await page.locator('#next li').count(),0);assert.equal(await page.locator('#result').isVisible(),true);
+  await page.locator('#aadhaar').selectOption('na');await page.locator('#locker').selectOption('na');await page.locator('#quiz button[type=submit]').click();assert.equal(await page.locator('#next li').count(),0);
   await page.locator('#quiz button[type=reset]').click();assert.equal(await page.locator('#result').isVisible(),false);
-  console.log('PASS additional browser '+route+' pending/completed/reset');
+  assert.equal(await page.locator('#signature').inputValue(),'');
+  console.log('PASS additional browser '+route+' eight checks, photo/signature action links, alternate identity route, completed/reset');
  }
  assert.deepEqual(errors,[]);
 
