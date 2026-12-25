@@ -294,4 +294,116 @@ try{
  assert.ok(sitemap.includes('https://toolnova-nine.vercel.app/compress-image-to-100kb/'));
  console.log('PASS 50 KB English/Hindi pages, strict byte limit, reciprocal alternates and self-canonical 100 KB preset');
 
+ // Supplement coverage for every remaining live tool/preset route, on the exact current source.
+ const basicRoutes=['/compress-image/','/compress-image-to-10kb/','/compress-image-to-100kb/','/resize-image/'];
+ for(const route of basicRoutes){
+  assert.equal((await page.goto(base+route)).status(),200);
+  await page.locator('#file').setInputFiles(file);
+  if(route==='/resize-image/'){
+   await page.locator('#width').fill('123');await page.locator('#height').fill('87');
+  }else if(route==='/compress-image/')await page.locator('#target').fill('25');
+  await page.locator('#run').click();
+  await page.locator('#download').waitFor({state:'visible'});
+  const b=await checkDownload(page.locator('#download'));
+  assert.equal(b.subarray(0,2).toString('hex'),'ffd8',route);
+  if(route==='/resize-image/')assert.deepEqual(await page.locator('#output-preview').evaluate(async i=>{await i.decode();return [i.naturalWidth,i.naturalHeight]}),[123,87]);
+  else assert.ok(b.length<=({'/compress-image/':25*1024,'/compress-image-to-10kb/':10000,'/compress-image-to-100kb/':100000}[route]),route);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+  console.log('PASS additional browser '+route+' bytes='+b.length);
+ }
+ const imagePayloads=await page.evaluate(()=>{
+   const c=document.createElement('canvas');c.width=180;c.height=120;
+   const g=c.getContext('2d');g.fillStyle='orange';g.fillRect(0,0,180,120);g.fillStyle='black';g.fillRect(20,20,80,60);
+   return Object.fromEntries(['image/jpeg','image/png','image/webp'].map(t=>[t,c.toDataURL(t).split(',')[1]]));
+ });
+ for(const [route,type,filename,outputType] of [
+  ['/jpg-to-png/','image/jpeg','a.jpg','png'],['/png-to-webp/','image/png','b.png','webp'],['/webp-to-jpg/','image/webp','c.webp','jpg']]){
+  assert.equal((await page.goto(base+route)).status(),200);
+  await page.locator('#file').setInputFiles({name:filename,mimeType:type,buffer:Buffer.from(imagePayloads[type],'base64')});
+  await page.locator('#run').click();await page.locator('#download').waitFor({state:'visible'});
+  const b=await checkDownload(page.locator('#download'));
+  if(outputType==='png')assert.equal(b.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  else if(outputType==='webp'){assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');}
+  else assert.equal(b.subarray(0,2).toString('hex'),'ffd8');
+  assert.deepEqual(await page.locator('#output-preview').evaluate(async im=>{await im.decode();return [im.naturalWidth,im.naturalHeight]}),[180,120]);
+  console.log('PASS additional browser '+route+' bytes='+b.length);
+ }
+ await page.goto(base+'/jpg-to-pdf/');
+ const jpg={name:'synthetic-a.jpg',mimeType:'image/jpeg',buffer:Buffer.from(imagePayloads['image/jpeg'],'base64')};
+ await page.locator('#file').setInputFiles([jpg,{...jpg,name:'synthetic-b.jpg'}]);
+ await page.locator('#run').click();await page.locator('#download').waitFor({state:'visible'});
+ const documentBytes=await checkDownload(page.locator('#download'));const generatedPdf=await PDFDocument.load(documentBytes);
+ assert.equal(generatedPdf.getPageCount(),2);assert.deepEqual(generatedPdf.getPages().map(p=>[p.getWidth(),p.getHeight()]),[[841.89,595.28],[841.89,595.28]]);
+ console.log('PASS additional browser JPG-to-PDF, pages 2, real downloaded PDF bytes='+documentBytes.length);
+ await page.goto(base+'/word-counter/');
+ await page.locator('#words').fill('Hello world');
+ assert.equal(await page.locator('#wordcount').textContent(),'2');assert.equal(await page.locator('#chars').textContent(),'11');
+ await page.locator('#clear').click();assert.equal(await page.locator('#words').inputValue(),'');assert.equal(await page.locator('#wordcount').textContent(),'0');
+ console.log('PASS additional browser word counter, count and clear');
+ await page.goto(base+'/resume-builder/');
+ await page.locator('#name').fill('Synthetic Name');await page.locator('#role').fill('Example Role');await page.locator('#summary').fill('Synthetic test only');
+ await page.locator('#go').click();assert.equal(await page.locator('#resume h1').textContent(),'Synthetic Name');
+ assert.equal(await page.locator('#print').isVisible(),true);
+ // Verify browser print control invokes print without sending a real print job.
+ await page.evaluate(()=>{window.print=()=>{window.__printCalled=true;};});await page.locator('#print').click();assert.ok(await page.evaluate(()=>window.__printCalled===true));
+ await page.locator('#name').fill(' ');await page.locator('#go').click();assert.equal(await page.locator('#print').isVisible(),false);
+ console.log('PASS additional browser resume preview, print invocation, invalid reset');
+ for(const route of ['/cuet-pg-2027-document-checklist/','/hi/cuet-pg-2027-document-checklist/']){
+  await page.goto(base+route);
+  for(const [id,value] of [['match','no'],['aadhaar','ok'],['locker','unknown'],['category','na'],['disability','na']])await page.locator('#'+id).selectOption(value);
+  await page.locator('#quiz button[type=submit]').click();
+  assert.equal(await page.locator('#result').isVisible(),true);assert.equal(await page.locator('#next li').count(),2);
+  assert.ok((await page.locator('#next a').evaluateAll(as=>as.map(x=>x.href))).includes('https://nta.gov.in/exams/cuet-pg/'));
+  await page.locator('#match').selectOption('ok');await page.locator('#locker').selectOption('ok');await page.locator('#quiz button[type=submit]').click();
+  assert.equal(await page.locator('#next li').count(),0);assert.equal(await page.locator('#result').isVisible(),true);
+  await page.locator('#quiz button[type=reset]').click();assert.equal(await page.locator('#result').isVisible(),false);
+  console.log('PASS additional browser '+route+' pending/completed/reset');
+ }
+ assert.deepEqual(errors,[]);
+
+
+ // Responsive and local-load audit for every existing page at phone sizes.
+ const allPublic=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).pathname);
+ assert.equal(allPublic.length,79);
+ const representative=['/','/resize-image-300x300/','/compress-image-to-20kb/','/json-to-csv/','/sip-calculator/','/hi/cuet-pg-2027-document-checklist/'];
+ const layoutErrors=[];
+ const timing=[];
+ const checkLayout=async(route,width)=>{
+  const response=await page.goto(base+route,{waitUntil:'load'});
+  assert.equal(response.status(),200,route);
+  const metrics=await page.evaluate(()=>{
+   const root=document.documentElement;
+   const nav=performance.getEntriesByType('navigation')[0];
+   const paints=performance.getEntriesByType('paint');
+   const resources=performance.getEntriesByType('resource');
+   const visible=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
+   const targets=[...document.querySelectorAll('header nav a,.navlinks a,.btn,.chip,.quick-links a,#quiz button')].filter(e=>visible(e)&&!e.disabled);
+   return {width:root.clientWidth,scrollWidth:root.scrollWidth,heroHeight:document.querySelector('.home-hero')?.getBoundingClientRect().height||null,
+    smallTarget:targets.filter(e=>e.getBoundingClientRect().height<43).map(e=>e.textContent.trim().slice(0,45)),
+    loadMs:Math.round(nav?.loadEventEnd||0),fcpMs:Math.round(paints.find(p=>p.name==='first-contentful-paint')?.startTime||0),
+    resources:resources.length,bytes:resources.reduce((n,r)=>n+r.transferSize,nav?.transferSize||0),
+    external:resources.filter(r=>!r.name.startsWith(location.origin+'/')&&!r.name.startsWith('blob:')&&!r.name.startsWith('data:')).map(r=>r.name)};
+  });
+  if(metrics.scrollWidth>width||metrics.smallTarget.length||metrics.external.length||(route==='/'&&metrics.heroHeight>(width<700?610:420)))layoutErrors.push({route,width,...metrics});
+  if(representative.includes(route))timing.push({route,width,heroHeight:metrics.heroHeight,loadMs:metrics.loadMs,fcpMs:metrics.fcpMs,resources:metrics.resources,bytes:metrics.bytes});
+ };
+ for(const width of [360,390]){
+  await page.setViewportSize({width,height:844});
+  for(const route of allPublic)await checkLayout(route,width);
+ }
+ await page.setViewportSize({width:1440,height:900});
+ for(const route of representative)await checkLayout(route,1440);
+ assert.deepEqual(layoutErrors,[],'responsive width, visible touch targets and local-only resources');
+ console.log('PASS all '+allPublic.length+' pages at 360px and 390px, '+representative.length+' desktop pages, touch targets and zero third-party resource requests');
+ console.log('UI_LOCAL_TIMING '+JSON.stringify(timing));
+ // One-time low-resolution review snapshots for the redesign PR; no user data.
+ if(process.env.GITHUB_HEAD_REF==='premium-responsive-ui'||process.env.TOOLNOVA_UI_SCREENSHOTS==='1'){
+  for(const [route,width,height,label] of [['/',360,820,'home-360'],['/resize-image-300x300/',390,820,'resizer-390'],['/hi/cuet-pg-2027-document-checklist/',390,820,'cuet-390'],['/',1440,900,'home-1440']]){
+   await page.setViewportSize({width,height});await page.goto(base+route,{waitUntil:'load'});
+   const snap=await page.screenshot({type:'jpeg',quality:53,fullPage:false});
+   console.log('UI_VISUAL_'+label+' '+snap.toString('base64'));
+  }
+ }
+ assert.deepEqual(errors,[]);
+
 }finally{await browser.close();await new Promise(r=>server.close(r));}
