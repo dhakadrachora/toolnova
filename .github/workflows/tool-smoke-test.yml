@@ -25,7 +25,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run build
       - name: Test text tools and SEO
-        run: node --test tests/tool-actions.mjs tests/local-utilities.mjs tests/solid-typing.mjs
+        run: node --test tests/tool-actions.mjs tests/local-utilities.mjs tests/solid-typing.mjs tests/planning-calculators.mjs
       - name: Verify public SEO build
         run: node tests/seo-smoke.mjs
       - run: npm install --no-save --package-lock=false playwright@1.51.1
@@ -92,3 +92,6 @@ jobs:
 
       - name: Test solid background and typing practice
         run: node tests/solid-typing-browser.mjs
+
+      - name: Test Solar and SIP planning calculators
+        run: node tests/planning-browser.mjs
