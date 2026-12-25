@@ -113,10 +113,12 @@ map.set('sip-calculator',{keyword:'SIP calculator',title:'SIP Calculator – Ill
 // unsupported size, AI, unrelated payment/eligibility or volume claims.
 const observedAliases = {
  "json-to-csv": [
-  "json to csv file converter"
+  "json to csv file converter",
+  "json to csv excel"
  ],
  "age-calculator": [
-  "age calculator by dob online"
+  "age calculator by dob online",
+  "age calculator for govt exams"
  ],
  "meta-checker": [
   "meta title and description preview tool",
@@ -148,7 +150,8 @@ const observedAliases = {
  ],
  "resize-image-300x300": [
   "photo resizer 300x300",
-  "300x300 photo resize online"
+  "300x300 photo resize online",
+  "300x300 image converter 100 kb"
  ],
  "signature-resizer": [
   "signature resize 10 to 20 kb",
