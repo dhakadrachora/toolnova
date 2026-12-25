@@ -1,12 +1,12 @@
 export function polishPage(html, route) {
+  const hindi = route==="hi"||route.startsWith("hi/");
   if (route && /<div class="navlinks">/.test(html)) {
     html = html.replace(/(<div class="navlinks">)([\s\S]*?)(<\/div>)/, (_, start, links, end) =>
-      start + links + (links.includes('href="/about/"') ? '' : '<a href="/about/">About</a>') +
-      (links.includes('href="/contact/"') ? '' : '<a href="/contact/">Contact</a>') + end);
+      start + links + (links.includes('href="/about/"') ? '' : '<a href="/about/">'+(hindi?'हमारे बारे में':'About')+'</a>') +
+      (links.includes('href="/contact/"') ? '' : '<a href="/contact/">'+(hindi?'संपर्क':'Contact')+'</a>') + end);
   }
-  const hindi = route.startsWith('hi/');
   let localFileNote = '<p class="local-file-note"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg> File processing stays in this browser. The selected file is not uploaded.</p>';
-  if(hindi)localFileNote=localFileNote.replace('File processing stays in this browser. The selected file is not uploaded.','फोटो की प्रोसेसिंग इसी ब्राउज़र में होती है। चुनी हुई फ़ाइल अपलोड नहीं होती।');
+  if(hindi)localFileNote=localFileNote.replace('File processing stays in this browser. The selected file is not uploaded.','फ़ाइल की प्रोसेसिंग इसी ब्राउज़र में होती है। चुनी हुई फ़ाइल अपलोड नहीं होती।');
   html = html.replace(/(<label\b[^>]*>(?:(?!<\/label>)[\s\S])*?<input\b[^>]*\btype="file")/, localFileNote + '$1');
   const basicImage = /<body[^>]*data-kind="(?:compress|resize|convert)"/.test(html) && html.includes('id="file"');
   const advancedImage = /data-mode="(?:cap|resize|passport|crop|rotate|flip|gray|invert|sepia|blur|bright|contrast|metadata)"/.test(html) && html.includes('id="outimg"');
@@ -19,7 +19,7 @@ export function polishPage(html, route) {
   if (advancedImage && !html.includes('id="before-size"')) {
     html = html.replace(/(<a id="download"\b|<a id="download")/, counts+'$1');
   }
-  if(hindi)html=html.replace('>Original file<','>असली फ़ाइल<').replace('>Output file<','>नई फ़ाइल<').replace('>Original image<','>असली फोटो<').replace('>Output preview<','>नई फोटो का प्रीव्यू<');
+  if(hindi)html=html.replaceAll('>Original file<','>असली फ़ाइल<').replaceAll('>Output file<','>नई फ़ाइल<').replaceAll('>Original image<','>असली फोटो<').replaceAll('>Output preview<','>नई फोटो का प्रीव्यू<').replaceAll('>No file selected<','>कोई फ़ाइल नहीं चुनी<').replaceAll('>Not processed<','>प्रोसेस नहीं किया<').replaceAll('aria-label="Image size comparison"','aria-label="फ़ाइल साइज़ की तुलना"').replaceAll('alt="Processed image preview"','alt="नई फोटो का प्रीव्यू"');
   return html;
 }
 
