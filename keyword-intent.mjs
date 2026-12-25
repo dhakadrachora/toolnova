@@ -3,12 +3,12 @@
 const rows = [
 ['json-to-csv','JSON to CSV converter','JSON to CSV Converter Online | ToolNova','Convert a flat JSON array into a CSV table in your browser. Validate input, review formula-like cells, and download UTF-8 CSV.','json array to csv; json csv download; convert flat json records; json spreadsheet converter','Text'],
 ['age-calculator','age calculator by date of birth','Age Calculator by Date of Birth | ToolNova','Calculate calendar years, months and days between two dates with a clear month-end convention and total elapsed days.','age calculator online; date of birth age; calculate age as of date; age in years months days; उम्र कैलकुलेटर','Planning'],
-['meta-checker','meta title and description preview','Meta Checker – Google & X Text Preview | ToolNova','Preview illustrative Google and X text cards from a title, description and optional URL. No live metadata or indexing check.','meta checker; seo title preview; google snippet preview; social card text preview; meta description preview','Text'],
+['meta-checker','meta title and description preview','Meta Title & Description Preview – Google & X | ToolNova','Preview illustrative Google and X text cards from a title, description and optional URL. No live metadata or indexing check.','meta checker; seo title preview; google snippet preview; social card text preview; meta description preview','Text'],
 ['base64-decoder','Base64 decoder online','Base64 Decoder Online (UTF-8 Text) | ToolNova','Decode standard Base64 to readable UTF-8 text in your browser. Copy the result; invalid or non-text input is rejected.','base64 decode string; decode base64 utf8; base64 to text','Text'],
 ['base64-encoder','Base64 encoder online','Base64 Encoder Online (UTF-8 Text) | ToolNova','Encode plain text and Unicode into standard Base64, then copy the result. Base64 is encoding, not encryption.','text to base64; encode base64 string; utf8 encoder','Text'],
 ['blur-image','blur image online','Blur Image Online – Adjustable Photo Blur | ToolNova','Blur an entire photo with an adjustable 0–20 filter. Preview the result and save a JPEG; not a targeted redaction tool.','photo blur; blur picture; blur filter','Image'],
 ['compress-image','image compressor online','Image Compressor Online – Reduce Photo Size | ToolNova','Reduce image file size in KB with a custom maximum or a photo preset. Preview the JPG and check the actual size before downloading.','image size reducer; reduce image size in kb; photo compressor; jpeg compressor; image mb to kb','Image'],
-['compress-pdf','compress PDF','Compress PDF Online – Reduce PDF Size | ToolNova','Reduce scanned PDF size by rebuilding pages as images at a lower resolution. Keep the original; text and interactive forms may be lost.','pdf compressor; pdf size reducer; shrink scanned pdf','PDF'],
+['compress-pdf','compress PDF','Compress Scanned PDF Online – Reduce PDF Size | ToolNova','Reduce scanned PDF size by rebuilding pages as images at a lower resolution. Keep the original; text and interactive forms may be lost.','pdf compressor; pdf size reducer; shrink scanned pdf','PDF'],
 ['crop-image','crop image online','Crop Image Online – Change Aspect Ratio | ToolNova','Crop a picture from the center to a chosen aspect ratio, preview it, and download a JPG. Keep the original photograph.','photo crop; image cropper; crop picture aspect ratio','Image'],
 ['cuet-pg-2027-document-checklist','CUET PG 2027 document checklist','CUET PG 2027 Document Checklist & Readiness | ToolNova','Check CUET PG 2027 form document readiness, including Class 10 details, Aadhaar, DigiLocker and applicable certificates. No document upload.','cuet pg 2027 form documents; cuet pg registration documents required; document readiness','Forms'],
 ['flip-image','flip image online','Flip Image Online – Mirror a Photo | ToolNova','Mirror a photo horizontally or vertically, preview the flipped picture and download the JPG in your browser.','mirror image; flip photo horizontal vertical; reverse picture','Image'],
@@ -27,7 +27,7 @@ const rows = [
 ['passport-photo-maker','passport photo maker online','Passport Photo Maker – 35 × 45 mm | ToolNova','Create a centered 413 × 531 pixel layout for a 35 × 45 mm passport photo at 300 DPI. Verify official photo rules before submitting.','passport size photo maker; 35x45 mm photo; passport photo dimensions','Image'],
 ['pdf-to-jpg','PDF to JPG converter','PDF to JPG Converter – Page or ZIP | ToolNova','Convert a PDF page to a JPEG or export all pages as a ZIP of images. Preview the result and keep the original PDF.','pdf to image; pdf page to jpg; pdf to jpeg converter','PDF'],
 ['png-to-webp','PNG to WebP converter','PNG to WebP Converter Online Free | ToolNova','Convert PNG graphics to WebP, preview the output and compare file sizes. Preserve transparency where supported by your browser.','convert png to webp; png webp online; webp image converter','Image'],
-['upi-qr-generator','UPI QR code generator','UPI QR Code Generator – Format & Download | ToolNova','Create a UPI-format QR PNG with a recipient ID, label and optional amount. Check the decoded details; this independent tool does not send or verify payments.','upi format qr maker; upi id to qr image; generate upi qr png','Text'],
+['upi-qr-generator','UPI QR code generator','UPI QR Code Generator with Optional Amount | ToolNova','Create a UPI-format QR PNG with a recipient ID, label and optional amount. Check the decoded details; this independent tool does not send or verify payments.','upi format qr maker; upi id to qr image; generate upi qr png','Text'],
 ['writer-helper','local writing helper','Local Writing Helper – Templates and Summary | ToolNova','Try local caption templates, Hinglish word hints, phrase simplification and extractive summaries. No AI model, account, detector or external text upload.','caption templates; Hinglish word hints; plain language rewrite; extractive summary','Text'],
 ['qr-code-generator','QR code generator online','QR Code Generator – Link or Text to QR | ToolNova','Create a QR code from a website link or short text and download the PNG. Test the saved code with a scanner before sharing.','free qr code generator; url to qr code; text to qr code; qr png','Text'],
 ['remove-duplicate-lines','remove duplicate lines','Remove Duplicate Lines from Text Online | ToolNova','Remove repeated lines while retaining the first occurrence in their original order. Paste text, process, and copy the result.','duplicate line remover; deduplicate text lines; remove repeated lines','Text'],
@@ -47,7 +47,7 @@ const rows = [
 ['url-decoder','URL decoder online','URL Decoder Online – Decode URL Components | ToolNova','Decode percent-encoded text in a URL component. Paste the encoded text to read the decoded output; invalid encoding is rejected.','percent decode; decode url string; uri decoder','Text'],
 ['url-encoder','URL encoder online','URL Encoder Online – Encode URL Components | ToolNova','Encode a text value as a URL component using percent encoding. Copy it for a query parameter or other encoded URL value.','percent encoding; encode url string; uri component encoder','Text'],
 ['webp-to-jpg','WebP to JPG converter','WebP to JPG Converter Online Free | ToolNova','Convert WebP to a JPEG for a website, app or form accepting JPG. Preview the image before downloading; JPG does not support transparency.','webp to jpeg; convert webp to jpg; webp jpg online','Image'],
-['solid-background-remover','solid background remover','Solid Background Remover – Transparent PNG | ToolNova','Remove an edge-connected plain colour from JPG, PNG or WebP locally. Preview and download a transparent PNG. Not an AI cutout tool.','remove solid color background; transparent PNG maker; plain background remover','Image'],
+['solid-background-remover','solid background remover','Solid Color Background Remover – Transparent PNG | ToolNova','Remove an edge-connected plain colour from JPG, PNG or WebP locally. Preview and download a transparent PNG. Not an AI cutout tool.','remove solid color background; transparent PNG maker; plain background remover','Image'],
 ['typing-speed-test','Hindi English typing speed test','Hindi and English Typing Speed Test | ToolNova','Practise Hindi or English typing with 30, 60 or 120 second timers, Unicode-aware estimated WPM and final-text accuracy.','Hindi typing practice; English typing speed; typing accuracy test; हिंदी टाइपिंग','Text'],
 ['word-counter','word counter online','Word Counter Online – Words & Characters | ToolNova','Count words, characters and estimated reading time as you type or paste text. Clear the field to start a new count.','word count tool; character counter; reading time calculator','Text']
 ];
@@ -69,9 +69,12 @@ const kbNotes={
  300:'Check a 100–300 KB range or set a 300 KB maximum and inspect the exact bytes.',
  500:'Make a JPEG of up to 500,000 bytes for a larger attachment.'
 };
+// Relevant exact Google India autocomplete completions observed 25 Dec 2026.
+// These improve on-site search aliases; they are not search-volume estimates.
+const observedKb={10:'10 kb photo size converter',15:'compress image to 15 kb jpg',20:'compress image to 20 kb jpg',25:'compress photo to 25 kb',30:'compress image to 30 kb jpg',40:'compress image to 40 kb jpg',50:'50 kb photo size converter',60:'compress photo to 60 kb',75:'compress photo to 75 kb',100:'compress image to 100 kb jpg',150:'compress image to 150 kb jpg',200:'compress image to 200 kb jpg',500:'compress image to 500 kb jpg'};
 for(const [raw,note] of Object.entries(kbNotes)){
  const kb=Number(raw),route='compress-image-to-'+kb+'kb';
- const variations='compress jpg to '+kb+'kb; '+kb+' kb photo size jpg; photo compress '+kb+' kb; '+kb+'kb image converter; reduce image size to '+kb+'kb';
+ const variations='compress jpg to '+kb+'kb; '+kb+' kb photo size jpg; photo compress '+kb+' kb; '+kb+'kb image converter; reduce image size to '+kb+'kb'+(observedKb[kb]?'; '+observedKb[kb]:'');
  map.set(route,{keyword:'compress image to '+kb+' KB',title:'Compress Image to '+kb+' KB Online | ToolNova',description:note+' Preview the compressed image and download a JPG. Check the exact file size.',variants:variations,category:'Image'});
 }
 map.set('compress-image-to-300kb',{keyword:'compress JPG to 300 KB',title:'Compress JPG to 300 KB Online Free | ToolNova',description:'Compress JPG or PNG to 300 KB free. Set a maximum or check a 100–300 KB range, preview the JPEG and confirm the actual file size before download.',variants:'compress image to 300kb; 300 kb jpg converter; compress upto 300kb; 100 to 300kb jpg converter; reduce image size to 300kb; jpg size reducer 300 kb',category:'Image'});
@@ -91,16 +94,106 @@ const pixelNotes={
 };
 for(const [size,note] of Object.entries(pixelNotes)){
  const pretty=size.replace('x',' × ');
- map.set('resize-image-'+size,{keyword:size+' photo resizer',title:size+' Photo Resizer Online | ToolNova',description:note+' Choose crop, fit or stretch and download the JPG.',variants:size+' image converter; '+size+' pixel image resizer; resize image '+size+'; picture resize '+size,category:'Image'});
+ map.set('resize-image-'+size,{keyword:size+' photo resizer',title:size+' Photo Resizer Online | ToolNova',description:note+' Choose crop, fit or stretch and download the JPG.',variants:size+' image converter; '+size+' pixel image resizer; resize image '+size+'; picture resize '+size+(size==='300x300'?'':'; '+(size==='1200x628'?'image resizer 1200x628':size+' image resizer')),category:'Image'});
 }
 map.get('resize-image-300x300').title='300x300 Photo Resizer Online Free | ToolNova';
-map.get('resize-image-300x300').variants+='; 300*300 photo resize; picture resize 300*300; 300 x 300 pixel image converter; 300x300 image resizer; resize 300x365';
+map.get('resize-image-300x300').variants+='; 300*300 photo resize; picture resize 300*300; 300 x 300 pixel image converter; 300x300 image resizer; resize 300x300';
+map.get('resize-image-1200x628').title='1200x628 Image Resizer for Link Previews | ToolNova';
 map.get('resize-image-1200x628').variants+='; open graph image size; link preview image resizer';
 map.get('resize-image-1080x1920').variants+='; 9:16 image resizer; vertical story size';
 map.get('resize-image-1080x1080').variants+='; square post image size';
 
 map.set('solar-subsidy-estimator',{keyword:'PM Surya Ghar solar subsidy calculator',title:'PM Surya Ghar Solar Subsidy Estimator | ToolNova',description:'Estimate reference rooftop solar CFA, remaining quote and illustrative energy savings from your inputs. Check official MNRE eligibility.',variants:'solar subsidy estimator; pm surya ghar cfa calculator; rooftop solar payback; home solar cost',category:'Planning'});
 map.set('sip-calculator',{keyword:'SIP calculator',title:'SIP Calculator – Illustrative Monthly Investments | ToolNova',description:'Model monthly contributions at a hypothetical annual rate, including zero and negative returns. Educational illustration, not investment advice.',variants:'systematic investment calculator; monthly SIP estimate; sip return calculator',category:'Planning'});
+
+
+// Additional relevant exact completions from Google India autocomplete, plus
+// named Search Console queries for the two existing 300-size pages (Nov 26–Dec 23).
+// Unverified related phrases remain separate above; no branded competitor,
+// unsupported size, AI, unrelated payment/eligibility or volume claims.
+const observedAliases = {
+ "json-to-csv": [
+  "json to csv file converter"
+ ],
+ "age-calculator": [
+  "age calculator by dob online"
+ ],
+ "meta-checker": [
+  "meta title and description preview tool",
+  "title tag and meta description preview",
+  "google search snippet preview"
+ ],
+ "solid-background-remover": [
+  "solid color background remover"
+ ],
+ "typing-speed-test": [
+  "hindi english typing test",
+  "typing speed test hindi online",
+  "typing speed test hindi & english"
+ ],
+ "solar-subsidy-estimator": [
+  "solar rooftop subsidy calculator"
+ ],
+ "sip-calculator": [
+  "sip calculator monthly investment"
+ ],
+ "upi-qr-generator": [
+  "upi qr code generator with amount",
+  "upi qr code generator without amount"
+ ],
+ "compress-image-to-300kb": [
+  "300 kb picture size",
+  "photo 300kb jpg",
+  "compress photo 300kb"
+ ],
+ "resize-image-300x300": [
+  "photo resizer 300x300",
+  "300x300 photo resize online"
+ ],
+ "signature-resizer": [
+  "signature resize 10 to 20 kb",
+  "signature resize width and height in px"
+ ],
+ "cuet-pg-2027-document-checklist": [
+  "cuet pg 2027 documents required"
+ ],
+ "hi/compress-image-to-50kb": [
+  "photo ko 50 kb mein kaise karen",
+  "photo ko 50 kb se kam kaise kare"
+ ],
+ "compress-pdf": [
+  "compress scanned pdf file size",
+  "compress scanned pdf online"
+ ],
+ "resize-image": [
+  "resize image to exact pixels online"
+ ],
+ "remove-image-metadata": [
+  "remove image metadata online"
+ ],
+ "resume-builder": [
+  "resume maker fresher pdf",
+  "resume builder for freshers with no experience"
+ ],
+ "flip-image": [
+  "flip image online horizontal"
+ ],
+ "image-brightness": [
+  "photo brightness editor"
+ ],
+ "lowercase-text": [
+  "lowercase letters converter"
+ ],
+ "uppercase-text": [
+  "caps text converter"
+ ]
+};
+for(const [route,phrases] of Object.entries(observedAliases)){
+ const item=map.get(route);
+ const present=new Set([item.keyword,...item.variants.split(';')].map(x=>x.trim().toLowerCase()));
+ const additions=phrases.filter(x=>!present.has(x.toLowerCase()));
+ if(additions.length)item.variants+='; '+additions.join('; ');
+}
 
 export const keywordIntent=map;
 const escape=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
