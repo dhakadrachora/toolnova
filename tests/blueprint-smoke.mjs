@@ -193,6 +193,41 @@ try{
  assert.equal(merged.getPageCount(),4);
  assert.equal(merged.getPage(0).getWidth(),210);
  console.log('PASS reordered merge retains page order and dimensions');
+ // Native picker remains keyboard-focusable; drop uses the same validation and ordered output.
+ assert.equal(await page.locator('#file').getAttribute('aria-label'),'Choose PDF files');
+ await page.locator('#file').focus();assert.equal(await page.locator('#file').evaluate(e=>e===document.activeElement),true);
+ const dropFiles=async files=>page.locator('#pdf-drop').evaluate((zone,files)=>{
+  const dt=new DataTransfer();for(const f of files)dt.items.add(new File([new Uint8Array(f.bytes)],f.name,{type:f.type}));
+  zone.dispatchEvent(new DragEvent('dragover',{dataTransfer:dt,bubbles:true,cancelable:true}));
+  zone.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}));
+ },files);
+ const f1={name:a.name,type:a.mimeType,bytes:Array.from(a.buffer)},f2={name:b.name,type:b.mimeType,bytes:Array.from(b.buffer)};
+ await dropFiles([f1,f2]);
+ assert.equal(await page.locator('#download').isVisible(),false,'replacement must invalidate previous PDF');
+ assert.match(await page.locator('#merge-selection').innerText(),/2 PDFs selected/);
+ await page.getByRole('button',{name:'Move up second-file.pdf'}).click();
+ await page.locator('#go').click();await page.locator('#download').waitFor({state:'visible'});
+ const droppedPDF=await PDFDocument.load(await checkDownload(page.locator('#download')));
+ assert.deepEqual(droppedPDF.getPages().map(p=>p.getWidth()),[210,210,300,300]);
+ await dropFiles([{name:'not-a-pdf.txt',type:'text/plain',bytes:[1,2,3]}]);
+ assert.match(await page.locator('#status').innerText(),/Choose PDF files only/);
+ assert.equal(await page.locator('#pdf-order li').count(),0);assert.equal(await page.locator('#download').isVisible(),false);
+ await page.locator('#file').setInputFiles({name:'invalid.txt',mimeType:'text/plain',buffer:Buffer.from('not a PDF')});
+ assert.match(await page.locator('#status').innerText(),/Choose PDF files only/);
+ await page.locator('#file').setInputFiles({name:'corrupt.pdf',mimeType:'application/pdf',buffer:Buffer.from('not a PDF')});
+ await page.locator('#go').click();
+ await page.locator('#status.error').waitFor({state:'visible'});assert.equal(await page.locator('#download').isVisible(),false);
+ await dropFiles(Array.from({length:21},(_,i)=>({...f1,name:'fixture-'+i+'.pdf'})));
+ assert.match(await page.locator('#status').innerText(),/Limit: 20 files/);
+ await page.locator('#pdf-drop').evaluate(zone=>{
+  const dt=new DataTransfer();dt.items.add(new File([new Uint8Array(30*1024*1024+1)],'oversize.pdf',{type:'application/pdf'}));
+  zone.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}));
+ });
+ assert.match(await page.locator('#status').innerText(),/30 MiB each/);
+ assert.equal(await page.locator('#pdf-order li').count(),0);
+ await page.locator('#file').setInputFiles([a,b]);await page.locator('#go').click();await page.locator('#download').waitFor({state:'visible'});
+ assert.equal((await PDFDocument.load(await checkDownload(page.locator('#download')))).getPageCount(),4);
+ console.log('PASS native picker and drag/drop PDFs, ordering, invalid/corrupt/too-many/oversize files, stale result removal and recovery');
 
  await page.goto(base+'/pdf-to-jpg/');
  await page.locator('#file').setInputFiles(a);
@@ -369,7 +404,7 @@ try{
  // Responsive and local-load audit for every existing page at phone sizes.
  const allPublic=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).pathname);
  assert.equal(allPublic.length,79);
- const representative=['/','/resize-image-300x300/','/compress-image-to-20kb/','/json-to-csv/','/sip-calculator/','/hi/cuet-pg-2027-document-checklist/'];
+ const representative=['/','/resize-image-300x300/','/compress-image-to-20kb/','/json-to-csv/','/sip-calculator/','/hi/cuet-pg-2027-document-checklist/','/hi/','/merge-pdf/','/contact/'];
  const layoutErrors=[];
  const timing=[];
  const checkLayout=async(route,width)=>{
@@ -381,7 +416,7 @@ try{
    const paints=performance.getEntriesByType('paint');
    const resources=performance.getEntriesByType('resource');
    const visible=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
-   const targets=[...document.querySelectorAll('header nav a,.navlinks a,.btn,.chip,.quick-links a,#quiz button')].filter(e=>visible(e)&&!e.disabled);
+   const targets=[...document.querySelectorAll('header nav a,.navlinks a,.btn,.chip,.quick-links a,#quiz button,.tool-alt')].filter(e=>visible(e)&&!e.disabled);
    return {width:root.clientWidth,scrollWidth:root.scrollWidth,heroHeight:document.querySelector('.home-hero')?.getBoundingClientRect().height||null,
     smallTarget:targets.filter(e=>e.getBoundingClientRect().height<43).map(e=>e.textContent.trim().slice(0,45)),
     loadMs:Math.round(nav?.loadEventEnd||0),fcpMs:Math.round(paints.find(p=>p.name==='first-contentful-paint')?.startTime||0),
@@ -389,6 +424,21 @@ try{
     external:resources.filter(r=>!r.name.startsWith(location.origin+'/')&&!r.name.startsWith('blob:')&&!r.name.startsWith('data:')).map(r=>r.name)};
   });
   if(metrics.scrollWidth>width||metrics.smallTarget.length||metrics.external.length||(route==='/'&&metrics.heroHeight>(width<700?610:420)))layoutErrors.push({route,width,...metrics});
+  if(route==='/'){
+   const card=await page.locator('#core-tools .tile').filter({has:page.locator('a[href="/hi/cuet-pg-2027-document-checklist/"]')}).evaluate(el=>{const a=el.querySelector('.tool-alt');const r=el.getBoundingClientRect(),l=a.getBoundingClientRect();return {contained:l.left>=r.left+1&&l.right<=r.right-1&&l.top>=r.top&&l.bottom<=r.bottom-1,height:l.height};});
+   assert.ok(card.contained&&card.height>=43,'English link within the CUET card '+width);
+  }
+  if(route==='/hi/'){
+   const grid=await page.locator('.hindi-tool-grid').evaluate(el=>({cols:getComputedStyle(el).gridTemplateColumns.split(' ').length,descriptions:[...el.querySelectorAll('.tile p')].map(e=>e.textContent.trim()),count:el.querySelectorAll('.tile').length}));
+   assert.equal(grid.cols,width>=851?4:2);assert.equal(grid.count,8);assert.equal(grid.descriptions.length,8);assert.ok(grid.descriptions.every(Boolean));
+  }
+  if(route==='/contact/'){
+   assert.equal(await page.locator('#report-template').count(),1);assert.ok((await page.locator('#report-template').inputValue()).includes('Tool name'));
+   assert.equal(await page.locator('form').count(),0,'no deceptive support submission');
+   assert.equal(await page.locator('a[href="https://github.com/dhakadrachora/toolnova/issues"]').count(),1);
+   assert.equal(await page.locator('a[href="mailto:photogram.grievance@gmail.com?subject=ToolNova%20support"]').count(),2);
+   assert.deepEqual(await page.locator('a[href^="mailto:"]').evaluateAll(as=>[...new Set(as.map(a=>a.getAttribute('href')))]),['mailto:photogram.grievance@gmail.com?subject=ToolNova%20support']);
+  }
   if(representative.includes(route))timing.push({route,width,heroHeight:metrics.heroHeight,loadMs:metrics.loadMs,fcpMs:metrics.fcpMs,resources:metrics.resources,bytes:metrics.bytes});
  };
  for(const width of [360,390]){
@@ -401,8 +451,8 @@ try{
  console.log('PASS all '+allPublic.length+' pages at 360px and 390px, '+representative.length+' desktop pages, touch targets and zero third-party resource requests');
  console.log('UI_LOCAL_TIMING '+JSON.stringify(timing));
  // One-time low-resolution review snapshots for the redesign PR; no user data.
- if(process.env.GITHUB_HEAD_REF==='premium-responsive-ui'||process.env.TOOLNOVA_UI_SCREENSHOTS==='1'){
-  for(const [route,width,height,label] of [['/',360,820,'home-360'],['/resize-image-300x300/',390,820,'resizer-390'],['/hi/cuet-pg-2027-document-checklist/',390,820,'cuet-390'],['/',1440,900,'home-1440']]){
+ if(['premium-responsive-ui','polish-four-qa-issues-dec25'].includes(process.env.GITHUB_HEAD_REF)||process.env.TOOLNOVA_UI_SCREENSHOTS==='1'){
+  for(const [route,width,height,label] of [['/',360,820,'home-360'],['/resize-image-300x300/',390,820,'resizer-390'],['/hi/cuet-pg-2027-document-checklist/',390,820,'cuet-390'],['/',1440,900,'home-1440'],['/#form-tools',360,820,'cuet-card-360'],['/#form-tools',1440,900,'cuet-card-1440'],['/hi/',390,820,'hindi-390'],['/hi/',1440,900,'hindi-1440'],['/merge-pdf/',390,820,'merge-390'],['/merge-pdf/',1440,900,'merge-1440'],['/contact/',390,820,'contact-390']]){
    await page.setViewportSize({width,height});await page.goto(base+route,{waitUntil:'load'});
    const snap=await page.screenshot({type:'jpeg',quality:53,fullPage:false});
    console.log('UI_VISUAL_'+label+' '+snap.toString('base64'));
