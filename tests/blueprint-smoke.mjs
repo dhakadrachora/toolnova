@@ -27,8 +27,10 @@ const checkDownload = locator => locator.evaluate(async a=>Array.from(new Uint8A
 const fixture=async (id,width)=>{const doc=await PDFDocument.create();doc.addPage([width,400]).drawText(id);doc.addPage([width,380]).drawText(id+' page two');return {name:id+'.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())};};
 try{
  await page.goto(base+'/');
- const expectedCoreRoutes=['/hi/cuet-pg-2027-document-checklist/','/compress-image/','/resize-image/','/signature-resizer/','/passport-photo-maker/','/jpg-to-png/','/png-to-webp/','/webp-to-jpg/','/merge-pdf/','/compress-pdf/','/pdf-to-jpg/','/jpg-to-pdf/','/qr-code-generator/','/resume-builder/','/word-counter/','/json-formatter/'];
+ const expectedCoreRoutes=["/compress-image/","/resize-image/","/signature-resizer/","/passport-photo-maker/","/jpg-to-png/","/png-to-webp/","/webp-to-jpg/","/merge-pdf/","/compress-pdf/","/pdf-to-jpg/","/jpg-to-pdf/","/hi/cuet-pg-2027-document-checklist/","/resume-builder/","/qr-code-generator/","/word-counter/","/json-formatter/"];
  assert.equal(await page.locator('#core-tools .tile:visible').count(),expectedCoreRoutes.length);
+ assert.equal(await page.locator('#core-tools > .tool-group:visible').count(),5);
+ for(const route of ['/solar-subsidy-estimator/','/sip-calculator/','/age-calculator/','/json-to-csv/','/meta-checker/','/solid-background-remover/','/typing-speed-test/','/upi-qr-generator/','/writer-helper/']) assert.equal(await page.locator('#core-tools a[href="'+route+'"]:visible').count(),1);
  assert.deepEqual(await page.locator('#core-tools .tile:visible > a.tool-primary').evaluateAll(as=>as.map(a=>a.getAttribute('href'))),expectedCoreRoutes);
  const cuetCard=page.locator('#core-tools .tile').filter({has:page.locator('a[href="/hi/cuet-pg-2027-document-checklist/"]')});
  assert.equal(await cuetCard.locator('a[href="/cuet-pg-2027-document-checklist/"]').count(),1);
@@ -91,6 +93,17 @@ try{
  assert.equal(await page.locator('#noresults').textContent(),'');
  await page.getByRole('button',{name:'PDF Tools',exact:true}).click();
  assert.equal(await page.locator('#core-tools .tile:visible').count(),4);
+ assert.equal(await page.locator('#core-tools > .tool-group:visible').count(),1);
+ assert.equal(await page.locator('#core-tools > .tool-group:visible').getAttribute('data-tool-group'),'PDF');
+ await page.getByRole('button',{name:'Planning Calculators',exact:true}).click();
+ assert.equal(await page.locator('#core-tools > .tool-group:visible').count(),1);
+ assert.equal(await page.locator('#core-tools a[href="/age-calculator/"]:visible').count(),1);
+ await page.getByRole('button',{name:'All',exact:true}).click();
+ await page.locator('#search').fill('rotate image');
+ assert.equal(await page.locator('#core-tools a[href="/rotate-image/"]:visible').count(),1);
+ assert.equal(await page.locator('#core-tools > .tool-group:visible').count(),1);
+ await page.locator('#search').fill('');
+ assert.equal(await page.locator('#core-tools > .tool-group:visible').count(),5);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
  console.log('PASS compact 16-tool home (including bilingual CUET checklist), mobile, category/search/empty state');
 
