@@ -1,3 +1,4 @@
+import {keywordIntent} from '../keyword-intent.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -64,6 +65,12 @@ try{
  assert.ok(await page.locator('#tools a[href="/resize-image-300x300/"]:visible').count());
  await page.locator('#search').fill('300 kb jpg converter');
  assert.ok(await page.locator('#tools a[href="/compress-image-to-300kb/"]:visible').count());
+ // Each of the 64 tool or preset routes must return a working direct result.
+ assert.equal(await page.locator('#intent-results .intent-result').count(),keywordIntent.size);
+ for(const [route,item] of keywordIntent){
+  await page.locator('#search').fill(item.keyword);
+  assert.equal(await page.locator('#intent-results a[href="/'+route+'/"]').isVisible(),true,route+' keyword search');
+ }
  await page.locator('#search').fill('not-a-tool-c19');
  assert.equal(await page.locator('#noresults').isVisible(),true);
  assert.equal(await page.locator('#noresults').textContent(),'No tools found. Try another search.');

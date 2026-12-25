@@ -1,3 +1,4 @@
+import {keywordIntent,applyKeywordIntent,searchIntentDirectory} from './keyword-intent.mjs';
 import { readdir, mkdir, writeFile } from 'node:fs/promises';
 import { crc32, deflateSync } from 'node:zlib';
 import { join } from 'node:path';
@@ -130,7 +131,9 @@ function relatedSearches(route,available) {
 }
 
 export function applySeoHead(html,route,origin,available) {
-  html=improveTargetedPage(html,route);
+  html=applyKeywordIntent(improveTargetedPage(html,route),route);
+  if(isTool(route)&&!keywordIntent.has(route))throw Error('Missing tool search intent: '+route);
+  if(!route)html=searchIntentDirectory(html,available);
   if(isTool(route) && !route.startsWith('hi/')) html=html.replace('</main>',relatedSearches(route,available)+'</main>');
   const url=identifier(origin,route);
   const title=plain(html.match(/<title>([\s\S]*?)<\/title>/i)?.[1]??'');

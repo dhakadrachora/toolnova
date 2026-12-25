@@ -32,6 +32,17 @@ if(kind==='words'){const t=$('#words');const calc=()=>{let v=t.value;$('#wordcou
    e.classList.toggle('hidden',!show);
    if(show){n++;if(e.classList.contains('directory-link'))extra++;}
   }
+  const exactResults=$('#intent-results');if(exactResults){
+   let count=0;
+   for(const e of exactResults.querySelectorAll('.intent-result')){
+    const haystack=normalized(e.textContent+' '+(e.dataset.keywords||''));
+    const show=Boolean(q)&&(active==='All'||e.dataset.category===active)&&(haystack.replace(/ /g,'').includes(q.replace(/ /g,''))||q.split(' ').every(word=>haystack.includes(word)));
+    e.hidden=!show;e.classList.toggle('hidden',!show);if(show)count++;
+   }
+   exactResults.hidden=!count;exactResults.classList.toggle('hidden',!count);
+   $('#intent-results-heading').textContent='Matching tools and size presets ('+count+')';
+   n+=count;
+  }
   const directory=$('#extra-tools');if(directory){directory.classList.toggle('hidden',!extra);if(q||active!=='All')directory.open=extra>0;}
   const noResults=$('#noresults');
   if(noResults){
