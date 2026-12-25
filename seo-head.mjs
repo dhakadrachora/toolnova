@@ -125,9 +125,67 @@ function relatedSearches(route,available) {
   const labels={'compress-image-to-20kb':'Compress image to 20 KB','compress-image-to-50kb':'Compress image to 50 KB','compress-image-to-100kb':'Compress image to 100 KB','compress-image-to-300kb':'Compress image to 300 KB','resize-image':'Resize image in pixels','resize-image-150x150':'Resize photo to 150 × 150','resize-image-300x300':'Resize photo to 300 × 300','resize-image-600x600':'Resize photo to 600 × 600','signature-resizer':'Resize signature for forms','passport-photo-maker':'Make passport-size photo','crop-image':'Crop image online','jpg-to-pdf':'Convert JPG to PDF','pdf-to-jpg':'Convert PDF to JPG','compress-pdf':'Compress PDF','merge-pdf':'Merge PDF files','split-pdf':'Split PDF pages','rotate-pdf':'Rotate PDF pages','jpg-to-png':'Convert JPG to PNG','png-to-webp':'Convert PNG to WebP','webp-to-jpg':'Convert WebP to JPG','image-converter':'Convert image format'};
   const match=groups.find(([pattern])=>pattern.test(route));
   if(!match)return '';
-  const links=match[1].filter(target=>target!==route&&available.has(target)).slice(0,5);
+  // Keep the same PDF destinations, but put the likely next step first.
+  const pdfWorkflow={
+    'jpg-to-pdf': ['merge-pdf','rotate-pdf','compress-pdf','split-pdf','pdf-to-jpg'],
+    'merge-pdf': ['split-pdf','rotate-pdf','compress-pdf','jpg-to-pdf','pdf-to-jpg'],
+    'split-pdf': ['merge-pdf','rotate-pdf','compress-pdf','pdf-to-jpg','jpg-to-pdf'],
+    'rotate-pdf': ['merge-pdf','split-pdf','compress-pdf','pdf-to-jpg','jpg-to-pdf'],
+    'compress-pdf': ['split-pdf','merge-pdf','rotate-pdf','pdf-to-jpg','jpg-to-pdf'],
+    'pdf-to-jpg': ['split-pdf','jpg-to-pdf','rotate-pdf','merge-pdf','compress-pdf']
+  };
+  const pdfIntro={
+    'jpg-to-pdf':'Combine the PDF with other documents if needed; correct orientation and check the upload size before submitting.',
+    'merge-pdf':'After combining files, extract only the required pages or correct orientation if necessary. Compress only if the final readable copy exceeds the upload limit.',
+    'split-pdf':'Merge extracted pages with other documents if needed, or correct their orientation before submitting a new copy.',
+    'rotate-pdf':'If only selected pages need a separate copy, extract them; merge document groups back into the intended order.',
+    'compress-pdf':'If only some pages are required, extracting them may be preferable to reducing the readability of a whole document.',
+    'pdf-to-jpg':'Extract selected pages if needed; combine the resulting pictures into a PDF only when the receiving form asks for that format.'
+  };
+  const links=(pdfWorkflow[route]||match[1]).filter(target=>target!==route&&available.has(target)).slice(0,5);
   if(!links.length)return '';
-  return '<section class="panel search-related"><h2>Related online tools</h2><p>Choose the tool that matches your file format, pixel dimensions or upload size requirement.</p><ul>'+links.map(target=>'<li><a href="/'+target+'/">'+encode(labels[target]||target.replace(/-/g,' '))+'</a></li>').join('')+'</ul></section>';
+  return '<section class="panel search-related"><h2>Related online tools</h2><p>'+encode(pdfIntro[route]||'Choose the tool that matches your file format, pixel dimensions or upload size requirement.')+'</p><ul>'+links.map(target=>'<li><a href="/'+target+'/">'+encode(labels[target]||target.replace(/-/g,' '))+'</a></li>').join('')+'</ul></section>';
+}
+
+// A small reciprocal bridge for established tools and their new, distinct destinations.
+// No extra indexable pages, no repeated anchors already present within the visible main content.
+const contextualNextSteps={
+  'cuet-pg-2027-document-checklist': [
+    ['age-calculator','calculate your age on a cutoff date','If the applicable admission or recruitment notice specifies an age reference date, you can ',' to help check your calendar age. This is not an eligibility decision; follow the official notice.']
+  ],
+  'hi/cuet-pg-2027-document-checklist': [
+    ['age-calculator','निर्धारित तारीख पर उम्र की गणना करें','अगर संबंधित प्रवेश या भर्ती नोटिस में उम्र जाँचने की तारीख दी गई है, तो ','। पात्रता का अंतिम निर्णय संबंधित आधिकारिक नियमों से ही करें।']
+  ],
+  'signature-resizer': [
+    ['age-calculator','age calculator for the notice cutoff date','While preparing a recruitment form, use the ',' only if the official notice asks for an age calculation. Check category and eligibility rules separately.']
+  ],
+  'passport-photo-maker': [
+    ['age-calculator','calendar age calculator','If you are preparing a recruitment application as well as a photo, a ',' can help compare dates when the notice gives a cutoff; it does not determine eligibility.']
+  ],
+  'age-calculator': [
+    ['resize-image','photo resizer for the required dimensions','When the corresponding form asks for a photo, check its actual pixel requirements and use the ',' if a resized upload is accepted.']
+  ],
+  'json-formatter': [
+    ['json-to-csv','JSON to CSV converter','If your valid JSON contains rows you need to review in a spreadsheet, use the ',' and inspect the exported columns. Formatting and conversion are different tasks.']
+  ],
+  'qr-code-generator': [
+    ['upi-qr-generator','UPI payment QR generator','For a payment-specific QR rather than ordinary text or a URL, use the ','; verify the actual recipient in your payment app before sending money.']
+  ],
+  'image-converter': [
+    ['solid-background-remover','solid-colour background remover','If a transparent PNG needs a uniform background removed first, use the ',' and review its preview. It is not general AI subject segmentation.']
+  ],
+  'word-counter': [
+    ['typing-speed-test','typing speed test','To measure typing speed and accuracy rather than just the length of text, try the ',' using its practice passage.'],
+    ['writer-helper','local writing helper','To revise wordy phrasing, try the ',' and review the draft yourself before publishing.']
+  ]
+};
+function contextualLinks(html,route,available){
+  const main=html.match(/<main\b[^>]*>[\s\S]*?<\/main>/i)?.[0]||'';
+  const existing=new Set([...main.matchAll(/<a\b[^>]*\bhref="([^"]+)"/gi)].map(match=>match[1]));
+  const links=(contextualNextSteps[route]||[]).filter(([target])=>available.has(target)&&!existing.has('/'+target+'/'));
+  if(!links.length)return '';
+  const heading=route.startsWith('hi/')?'अगला उपयोगी टूल':'Useful next steps';
+  return '<section class="panel search-related"><h2>'+encode(heading)+'</h2>'+links.map(([target,label,before,after])=>'<p>'+encode(before)+'<a href="/'+target+'/">'+encode(label)+'</a>'+encode(after)+'</p>').join('')+'</section>';
 }
 
 export function applySeoHead(html,route,origin,available) {
@@ -135,6 +193,7 @@ export function applySeoHead(html,route,origin,available) {
   if(isTool(route)&&!keywordIntent.has(route))throw Error('Missing tool search intent: '+route);
   if(!route)html=searchIntentDirectory(html,available);
   if(isTool(route) && !route.startsWith('hi/')) html=html.replace('</main>',relatedSearches(route,available)+'</main>');
+  html=html.replace('</main>',contextualLinks(html,route,available)+'</main>');
   const url=identifier(origin,route);
   const title=plain(html.match(/<title>([\s\S]*?)<\/title>/i)?.[1]??'');
   const desc=plain(html.match(/<meta name="description" content="([^"]*)"/i)?.[1]??'');
