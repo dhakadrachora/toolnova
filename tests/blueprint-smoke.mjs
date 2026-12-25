@@ -355,6 +355,7 @@ try{
  await page.locator('#run').click();await page.locator('#download').waitFor({state:'visible'});
  const hindiSignature=await checkDownload(page.locator('#download'));
  assert.ok(hindiSignature.length<=20000);
+ if(hindiSignature.length<10000)assert.match(await page.locator('#status').innerText(),/प्रीसेट की 10 KB न्यूनतम सीमा/);
  assert.deepEqual(await page.locator('#output-preview').evaluate(async i=>{await i.decode();return [i.naturalWidth,i.naturalHeight]}),[140,60]);
  assert.match(await page.locator('#status').innerText(),/तैयार/);
  await page.goto(base+'/hi/jpg-to-pdf/');
