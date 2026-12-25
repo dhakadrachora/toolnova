@@ -12,8 +12,8 @@ const page=await browser.newPage({viewport:{width:390,height:844}});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const base='http://127.0.0.1:'+server.address().port;
 try {
- await page.goto(base+'/');await page.getByRole('button',{name:'Planning calculators',exact:true}).click();
- for(const route of ['/solar-subsidy-estimator/','/sip-calculator/'])assert.equal(await page.locator('#extra-tools a[href="'+route+'"]').isVisible(),true);
+ await page.goto(base+'/');await page.getByRole('button',{name:'Planning Calculators',exact:true}).click();
+ for(const route of ['/solar-subsidy-estimator/','/sip-calculator/'])assert.equal(await page.locator('[data-tool-group="Planning"] a[href="'+route+'"]').isVisible(),true);
  await page.goto(base+'/solar-subsidy-estimator/');
  await page.locator('#quote').fill('180000');await page.locator('#tariff').fill('8');await page.getByRole('button',{name:'Calculate estimate',exact:true}).click();
  assert.equal(await page.locator('#subsidy-result').innerText(),'₹78,000');assert.equal(await page.locator('#net-result').innerText(),'₹1,02,000');assert.equal(await page.locator('#savings-result').innerText(),'₹1,728');assert.equal(await page.locator('#payback-result').innerText(),'4.9 years');
