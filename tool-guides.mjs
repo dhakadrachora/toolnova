@@ -71,7 +71,7 @@ const guides = {
   ],
   "jpg-to-pdf": [
     "Turn photos into a PDF",
-    "Use JPG to PDF to create a document from your photos. Check page order and make sure small text is readable in the downloaded file.",
+    "Use JPG to PDF to create a document from your photos, with optional minimum and maximum KB limits. Review the displayed file order and make sure small text is readable in the downloaded file.",
     "compress-pdf"
   ],
   "pdf-to-jpg": [
@@ -81,7 +81,7 @@ const guides = {
   ],
   "compress-pdf": [
     "What happens when you reduce PDF file size?",
-    "This PDF compressor rebuilds pages as images. Try the smaller resolution for scans, but keep the original if you need selectable text or editable forms. Check the final size and readability before uploading."
+    "A PDF already inside the selected range is returned unchanged. Larger unsigned scans can be rebuilt at lower quality or resolution; keep signed, encrypted, searchable or editable originals. Confirm the exact file size and every page’s readability."
   ],
   "merge-pdf": [
     "Combine PDF files in order",
