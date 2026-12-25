@@ -60,6 +60,10 @@ try{
  await page.locator('#search').fill('20 KB');
  assert.equal(await page.locator('#core-tools .tile:visible').count(),1);
  const current=page.url();await page.locator('#search').press('Enter');assert.equal(page.url(),current);assert.equal(await page.locator('#search').inputValue(),'20 KB');
+ await page.locator('#search').fill('300*300 photo resize');
+ assert.ok(await page.locator('#tools a[href="/resize-image-300x300/"]:visible').count());
+ await page.locator('#search').fill('300 kb jpg converter');
+ assert.ok(await page.locator('#tools a[href="/compress-image-to-300kb/"]:visible').count());
  await page.locator('#search').fill('not-a-tool-c19');
  assert.equal(await page.locator('#noresults').isVisible(),true);
  assert.equal(await page.locator('#noresults').textContent(),'No tools found. Try another search.');
@@ -186,6 +190,36 @@ try{
  assert.match(await page.locator('#before-size').innerText(),/bytes/);
  assert.match(await page.locator('#after-size').innerText(),/B/);
  console.log('PASS preset resize before/after and preview');
+ const advancedRoutes=['compress-image-to-15kb','compress-image-to-25kb','compress-image-to-30kb','compress-image-to-40kb','compress-image-to-60kb','compress-image-to-75kb','compress-image-to-150kb','compress-image-to-200kb','compress-image-to-300kb','compress-image-to-500kb','resize-image-100x100','resize-image-200x200','resize-image-300x300','resize-image-600x600','resize-image-1080x1080','resize-image-1080x1920','resize-image-1200x628','crop-image','rotate-image','flip-image','grayscale-image','invert-image','sepia-image','blur-image','image-brightness','image-contrast','remove-image-metadata','passport-photo-maker'];
+ for(const route of advancedRoutes){
+  await page.goto(base+'/'+route+'/');
+  await page.locator('#file').setInputFiles(file);
+  await page.locator('#go').click();
+  await page.locator('#download').waitFor({state:'visible'});
+  const jpg=await checkDownload(page.locator('#download'));
+  assert.equal(jpg.subarray(0,2).toString('hex'),'ffd8',route);
+  const cap=route.match(/compress-image-to-(\d+)kb/);
+  if(cap)assert.ok(jpg.length<=Number(cap[1])*1000,route);
+  const dim=route.match(/resize-image-(\d+)x(\d+)/);
+  if(dim)assert.deepEqual(await page.locator('#outimg').evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight]}),dim.slice(1).map(Number),route);
+  await page.locator('#file').setInputFiles([]);
+  assert.equal(await page.locator('#download').isVisible(),false,route+' stale download');
+ }
+ await page.goto(base+'/compress-image-to-300kb/');
+ await page.locator('#file').setInputFiles(file);
+ await page.locator('#min-cap').fill('100');
+ await page.locator('#go').click();
+ await page.locator('#download').waitFor({state:'visible'});
+ assert.match(await page.locator('#status').innerText(),/Below your minimum/);
+ await page.locator('#cap').fill('50');
+ assert.equal(await page.locator('#download').isVisible(),false);
+ await page.locator('#go').click();
+ assert.match(await page.locator('#status').innerText(),/Minimum must be/);
+ await page.locator('#min-cap').fill('');
+ await page.locator('#go').click();
+ await page.locator('#download').waitFor({state:'visible'});
+ assert.ok((await checkDownload(page.locator('#download'))).length<=50000);
+ console.log('PASS all 28 advanced image routes, accurate 300 KB size range and stale downloads');
  const routes=['/compress-image-to-50kb/','/hi/compress-image-to-50kb/'];
  for(const [i,route] of routes.entries()){
   await page.goto(base+route);
