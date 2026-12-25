@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id), mode=document.querySelector('script[data-mode]').dataset.mode, val=id=>$(id)?.value, num=id=>Number(val(id));let url;const resizeCap=mode==="resize"?$("resize-cap"):null, decimalCap=(mode==="cap"&&$("cap")?.dataset?.unit==="decimal")||Boolean(resizeCap),sizeUnit=decimalCap?1000:1024;
 const textModes=new Set('upper lower title spaces dedupe sort reverse json urlenc urldec b64enc b64dec'.split(' '));
 const pdfModes=new Set(['merge','split','pdfrotate','pdfcompress','pdfjpg']);
-const pdfInputIds=['file','pages','angle','scale','page','all-pages'];
+const pdfInputIds=['file','pages','angle','scale','page','all-pages','pdf-min-kb','pdf-max-kb','pdf-raster-confirm'];
 const hindiMerge=mode==='merge'&&document.documentElement?.lang==='hi';
 const mergeHindi={
  'Choose PDF files.':'PDF फ़ाइलें चुनें।','Choose PDF files only.':'केवल PDF फ़ाइलें चुनें।','Choose a non-empty PDF file.':'खाली PDF के बजाय वैध PDF चुनें।','Limit: 20 files, 30 MiB each.':'अधिकतम 20 फ़ाइलें, हर फ़ाइल 30 MiB तक।','File or settings changed. Select Process for a new result.':'फ़ाइल या क्रम बदला है। नई PDF के लिए PDF जोड़ें दबाएँ।','Files ready. Arrange their order, then select Merge PDFs.':'फ़ाइलें तैयार हैं। उनका क्रम बदलें और PDF जोड़ें दबाएँ।'
@@ -86,7 +86,7 @@ if(pdfDrop){
  });
 }
 if(pdfModes.has(mode))for(const id of pdfInputIds){
-  $(id)?.addEventListener(id==='pages'||id==='page'?'input':'change',()=>{
+  $(id)?.addEventListener(['pages','page','pdf-min-kb','pdf-max-kb'].includes(id)?'input':'change',()=>{
     if(id==='all-pages')$('page').disabled=$('all-pages').checked;
     if(id==='file'&&mode==='merge'){setMergeFiles([...$('file').files]);return;}
     invalidatePdfResult();
@@ -151,7 +151,48 @@ function lockToolInputs(){
   return ()=>controls.forEach((control,i)=>{control.disabled=prior[i];});
 }
 async function pdf(){let fs=mode==='merge'?mergeFiles.slice():[...$('file').files];if(!fs.length)throw Error('Choose PDF files.');if(fs.length>20||fs.some(f=>f.size>30*1024*1024))throw Error('Limit: 20 files, 30 MiB each.');const {PDFDocument,degrees}=await import('/assets/vendor/pdf-lib.mjs');const out=await PDFDocument.create();if(mode==='merge'||mode==='split'||mode==='pdfrotate'){for(let f of fs){let doc=await PDFDocument.load(await f.arrayBuffer());let ids=mode==='split'?pageList(val('pages'),doc.getPageCount()):doc.getPageIndices();for(let p of await out.copyPages(doc,ids)){if(mode==='pdfrotate')p.setRotation(degrees((p.getRotation().angle+num('angle'))%360));out.addPage(p);}}return output(new Blob([await out.save()],{type:'application/pdf'}),'toolnova-'+mode+'.pdf');}
-const pdfjs=await import('/assets/vendor/pdf.mjs');pdfjs.GlobalWorkerOptions.workerSrc='/assets/vendor/pdf.worker.mjs';let doc=await pdfjs.getDocument({data:await fs[0].arrayBuffer(),isEvalSupported:false,cMapUrl:'/assets/vendor/cmaps/',cMapPacked:true,standardFontDataUrl:'/assets/vendor/standard_fonts/'}).promise;try{const all=mode==='pdfjpg'&&$('all-pages')?.checked;let zip=null;if(all){const {default:JSZip}=await import('/assets/vendor/zip.mjs');zip=new JSZip();}let ids=mode==='pdfjpg'&&!all?[num('page')]:Array.from({length:doc.numPages},(_,i)=>i+1);if(ids.length>60)throw Error('Maximum 60 pages.');for(let n of ids){if(!Number.isInteger(n)||n<1||n>doc.numPages)throw Error('Invalid page number.');let p=await doc.getPage(n),original=p.getViewport({scale:1}),scale=mode==='pdfjpg'?1.7:num('scale');scale=Math.min(scale,4000/Math.max(original.width,original.height));let vp=p.getViewport({scale}),c=canvas(Math.ceil(vp.width),Math.ceil(vp.height));await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;let b=await blob(c,'image/jpeg',mode==='pdfjpg'?.92:.72);if(mode==='pdfjpg'){if(!zip)return output(b,'toolnova-page-'+n+'.jpg');zip.file('page-'+String(n).padStart(3,'0')+'.jpg',await b.arrayBuffer());p.cleanup();c.width=0;continue;}let jpg=await out.embedJpg(await b.arrayBuffer()),page=out.addPage([original.width,original.height]);page.drawImage(jpg,{x:0,y:0,width:original.width,height:original.height});p.cleanup();}if(zip)return output(await zip.generateAsync({type:'blob',compression:'STORE'}),'toolnova-pdf-images.zip');let b=new Blob([await out.save()],{type:'application/pdf'});output(b,'toolnova-compressed.pdf');if(b.size>=fs[0].size)status('Ready, but output is not smaller than the original. Try Small resolution or keep the original.');}finally{await doc.destroy();}}
+const pdfjs=await import('/assets/vendor/pdf.mjs');pdfjs.GlobalWorkerOptions.workerSrc='/assets/vendor/pdf.worker.mjs';
+const task=pdfjs.getDocument({data:await fs[0].arrayBuffer(),isEvalSupported:false,cMapUrl:'/assets/vendor/cmaps/',cMapPacked:true,standardFontDataUrl:'/assets/vendor/standard_fonts/'});
+let doc;
+try{doc=await task.promise;}catch(e){await task.destroy();if(e?.name==='PasswordException')throw Error('Password-protected PDF is not supported. Keep the original signed or encrypted file.');throw e;}
+try{
+if(mode==='pdfcompress'){
+ const {parsePdfSizeRange, scannedPdfAttempts, withinPdfRange, fitPdfByteRange, pdfByteLabel}=await import('/assets/pdf-target-size.mjs');
+ const minEl=$('pdf-min-kb'),maxEl=$('pdf-max-kb');
+ if(minEl?.validity.badInput||maxEl?.validity.badInput)throw Error('Enter valid whole KB limits.');
+ const range=parsePdfSizeRange(minEl?.value,maxEl?.value);
+ if(range.maxBytes!==null){
+   const original=new Blob([fs[0]],{type:'application/pdf'});
+   if(withinPdfRange(original,range)){
+     output(original,'toolnova-original.pdf');
+     status('Ready · '+doc.numPages+' page(s) · '+pdfByteLabel(original.size)+' · Original returned unchanged.');
+     return;
+   }
+   if(!$('pdf-raster-confirm').checked)throw Error('To rebuild an unsigned scan, acknowledge the warning about text, forms and digital signatures first.');
+   if(doc.numPages>20)throw Error('Target-size mode accepts at most 20 pages. Clear the limits to use the original 60-page resolution tool.');
+   const fields=await doc.getFieldObjects();
+   if(fields&&Object.values(fields).flat().some(field=>String(field?.type||'').toLowerCase()==='signature'))throw Error('A signature field was detected. Keep the original PDF; this tool does not preserve digital signatures.');
+   const make=async({resolution,quality})=>{
+     const rebuilt=await PDFDocument.create();
+     for(let n=1;n<=doc.numPages;n++){
+       const p=await doc.getPage(n),original=p.getViewport({scale:1});
+       const scale=Math.min(resolution,4000/Math.max(original.width,original.height));
+       const vp=p.getViewport({scale}),c=canvas(Math.ceil(vp.width),Math.ceil(vp.height));
+       try{
+         await p.render({canvasContext:c.getContext('2d'),viewport:vp,background:'white'}).promise;
+         const img=await blob(c,'image/jpeg',quality),jpg=await rebuilt.embedJpg(await img.arrayBuffer());
+         const page=rebuilt.addPage([original.width,original.height]);page.drawImage(jpg,{x:0,y:0,width:original.width,height:original.height});
+       }finally{p.cleanup();c.width=c.height=0;}
+     }
+     return new Blob([await rebuilt.save()],{type:'application/pdf'});
+   };
+   const result=await fitPdfByteRange(make,range,{attempts:scannedPdfAttempts(num('scale'))});
+   output(result.blob,'toolnova-compressed-scan.pdf');
+   status('Ready · '+doc.numPages+' page(s) · '+pdfByteLabel(result.blob.size)+' · Rebuilt unsigned scan. Open the PDF and check every page.');
+   return;
+ }
+}
+const all=mode==='pdfjpg'&&$('all-pages')?.checked;let zip=null;if(all){const {default:JSZip}=await import('/assets/vendor/zip.mjs');zip=new JSZip();}let ids=mode==='pdfjpg'&&!all?[num('page')]:Array.from({length:doc.numPages},(_,i)=>i+1);if(ids.length>60)throw Error('Maximum 60 pages.');for(let n of ids){if(!Number.isInteger(n)||n<1||n>doc.numPages)throw Error('Invalid page number.');let p=await doc.getPage(n),original=p.getViewport({scale:1}),scale=mode==='pdfjpg'?1.7:num('scale');scale=Math.min(scale,4000/Math.max(original.width,original.height));let vp=p.getViewport({scale}),c=canvas(Math.ceil(vp.width),Math.ceil(vp.height));await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;let b=await blob(c,'image/jpeg',mode==='pdfjpg'?.92:.72);if(mode==='pdfjpg'){if(!zip)return output(b,'toolnova-page-'+n+'.jpg');zip.file('page-'+String(n).padStart(3,'0')+'.jpg',await b.arrayBuffer());p.cleanup();c.width=0;continue;}let jpg=await out.embedJpg(await b.arrayBuffer()),page=out.addPage([original.width,original.height]);page.drawImage(jpg,{x:0,y:0,width:original.width,height:original.height});p.cleanup();}if(zip)return output(await zip.generateAsync({type:'blob',compression:'STORE'}),'toolnova-pdf-images.zip');let b=new Blob([await out.save()],{type:'application/pdf'});output(b,'toolnova-compressed.pdf');if(b.size>=fs[0].size)status('Ready, but output is not smaller than the original. Try Small resolution or keep the original.');}finally{await doc.destroy();}}
 function resume(){if(!val('name').trim())throw Error('Enter a name.');let r=$('resume');r.replaceChildren();function add(tag,v){if(!v?.trim())return;let e=document.createElement(tag);e.textContent=v;r.append(e);}add('h1',val('name'));add('h2',val('role'));add('p',val('contact'));for(let k of ['summary','skills','experience','education'])if(val(k).trim()){add('h3',k[0].toUpperCase()+k.slice(1));add('p',val(k));}r.classList.remove('hidden');$('print').classList.remove('hidden');status('Resume ready. Print or save as PDF.');}
 async function qr(){let v=val('input');if(!v.trim())throw Error('Enter text or a URL.');const {default: QRCode}=await import('/assets/vendor/qr.mjs');let c=$('qr');await QRCode.toCanvas(c,v,{width:320,margin:4,errorCorrectionLevel:'M'});output(await blob(c,'image/png'),'toolnova-qr.png');c.hidden=false;}
 $('go').onclick=async()=>{let b=$('go');b.disabled=true;const unlock=lockToolInputs();try{resetResult();if(textModes.has(mode)){$('output').value=text(val('input'));status('Ready.');}else if(pdfModes.has(mode))await pdf();else if(mode==='qr')await qr();else if(mode==='resume')resume();else await image($('file').files[0]||(resizeCap?sampleResizeFile:null));}catch(e){status(e.message||'Processing failed.',true);}finally{unlock();b.disabled=false;}};
