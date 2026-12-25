@@ -28,7 +28,7 @@ function canvas(w,h){if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>
 const blob=(c,type='image/jpeg',q=.92)=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('Encoding failed')),type,q));
 function fit(c,i,type='contain'){const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);if(type==='stretch')return x.drawImage(i,0,0,c.width,c.height);const s=(type==='crop'?Math.max:Math.min)(c.width/i.width,c.height/i.height);x.drawImage(i,(c.width-i.width*s)/2,(c.height-i.height*s)/2,i.width*s,i.height*s);}
 async function image(f){if(!f||!f.type.startsWith('image/'))throw Error('Choose an image.');if(f.size>30*1024*1024)throw Error('Maximum 30 MiB.');const i=await createImageBitmap(f);try{let scale=Math.min(1,4000/Math.max(i.width,i.height)),w=Math.max(1,Math.round(i.width*scale)),h=Math.max(1,Math.round(i.height*scale)),c;
-if(mode==='cap'){let cap=Math.floor(num('cap')*sizeUnit);if(!Number.isFinite(cap)||cap<sizeUnit||cap>10000*sizeUnit)throw Error('Invalid size.');for(let n=0;n<24;n++){c=canvas(w,h);fit(c,i);let lo=.02,hi=.98,b=await blob(c,'image/jpeg',lo);if(b.size<=cap){for(let k=0;k<10;k++){let q=(lo+hi)/2,t=await blob(c,'image/jpeg',q);if(t.size<=cap){lo=q;b=t;}else hi=q;}return output(b,'toolnova-compressed.jpg');}w=Math.max(1,Math.floor(w*.76));h=Math.max(1,Math.floor(h*.76));}throw Error('Could not reach size.');}
+if(mode==='cap'){let cap=Math.floor(num('cap')*sizeUnit);if(!Number.isFinite(cap)||cap<sizeUnit||cap>10000*sizeUnit)throw Error('Invalid size.');const minRaw=val('min-cap')||'';const min=minRaw?Number(minRaw)*sizeUnit:0;if(minRaw&&(!/^[0-9]+$/.test(minRaw)||!Number.isSafeInteger(min)||min<sizeUnit||min>cap))throw Error('Minimum must be a whole KB number no larger than the maximum.');for(let n=0;n<24;n++){c=canvas(w,h);fit(c,i);let lo=.02,hi=.98,b=await blob(c,'image/jpeg',lo);if(b.size<=cap){for(let k=0;k<10;k++){let q=(lo+hi)/2,t=await blob(c,'image/jpeg',q);if(t.size<=cap){lo=q;b=t;}else hi=q;}output(b,'toolnova-compressed.jpg');status('Ready · '+w+' × '+h+' pixels · '+fileSize(b.size)+(min&&b.size<min?' — Below your minimum. Use a higher-resolution original; do not submit this file if the minimum is required.':min?' — Within your requested size range.':''),Boolean(min&&b.size<min));return;}w=Math.max(1,Math.floor(w*.76));h=Math.max(1,Math.floor(h*.76));}throw Error('Could not reach size.');}
 if(mode==='resize'||mode==='passport'){c=canvas(mode==='passport'?413:num('w'),mode==='passport'?531:num('h'));fit(c,i,mode==='passport'?'crop':val('fit'));}
 else if(mode==='crop'){let r=num('ratio');c=canvas(Math.max(1,Math.round(Math.min(w,h*r))),Math.max(1,Math.round(Math.min(h,w/r))));fit(c,i,'crop');}
 else if(mode==='rotate'){let a=num('angle');c=canvas(a===180?w:h,a===180?h:w);let x=c.getContext('2d');x.fillStyle='white';x.fillRect(0,0,c.width,c.height);x.translate(c.width/2,c.height/2);x.rotate(a*Math.PI/180);x.drawImage(i,-w/2,-h/2,w,h);}
@@ -66,6 +66,10 @@ if(pdfModes.has(mode))for(const id of pdfInputIds){
 let sampleResizeFile=null;
 const resizeSampleButton=resizeCap?$('resize-sample'):null;
 const resizeControlIds=['file','w','h','fit','resize-cap'];
+const imageControlIds=['file','w','h','fit','cap','min-cap','ratio','angle','direction','amount'];
+const otherControlIds=mode==='qr'?['input']:mode==='resume'?['name','role','contact','summary','skills','experience','education']:textModes.has(mode)?['input']:imageControlIds;
+const otherControls=(!pdfModes.has(mode)&&!resizeCap)?otherControlIds.map($).filter(Boolean):[];
+for(const control of otherControls)control.addEventListener?.(control.type==='file'||control.tagName==='SELECT'?'change':'input',()=>{resetResult();status('Input or settings changed. Select Process for a new result.');});
 if(resizeSampleButton)resizeSampleButton.addEventListener('click',async()=>{
   const go=$('go');
   if(go.disabled)return;
@@ -112,7 +116,7 @@ if(resizeCap){
   });
 }
 function lockToolInputs(){
-  const controls=pdfModes.has(mode)?pdfInputIds.map($).filter(Boolean):resizeCap?[...resizeControlIds.map($),...resizeButtons,resizeSampleButton].filter(Boolean):[];
+  const controls=pdfModes.has(mode)?pdfInputIds.map($).filter(Boolean):resizeCap?[...resizeControlIds.map($),...resizeButtons,resizeSampleButton].filter(Boolean):otherControls;
   const prior=controls.map(control=>control.disabled);
   for(const control of controls)control.disabled=true;
   return ()=>controls.forEach((control,i)=>{control.disabled=prior[i];});
