@@ -23,14 +23,14 @@ if(kind==='words'){const t=$('#words');const calc=()=>{let v=t.value;$('#wordcou
  const normalized=t=>t.toLowerCase().replace(/(\d)\s*[×*x]\s*(?=\d)/gu,'$1x').replace(/(\d)\s+kb\b/gu,'$1kb').replace(/\s+/gu,' ').trim();
  const synonyms={'/resize-image-300x300/':'300x300 photo picture image pixel resize resizer converter free online 300px square', '/compress-image-to-300kb/':'300kb jpg jpeg photo picture image compress compressor converter reduce size upto up to 100 300kb free online'};
  const filter=()=>{
-  const q=normalized($('#search').value.trim());let n=0,extra=0;
+  const q=normalized($('#search').value.trim());let n=0;
   for(const e of document.querySelectorAll('#tools .tile,#tools .directory-link')){
    const matchingLinks=[...(e.matches('a[href]')?[e]:e.querySelectorAll('a[href]'))];
    const extraKeywords=matchingLinks.map(a=>synonyms[a.getAttribute('href')]||'').join(' ');
    const haystack=normalized(e.textContent+' '+(e.dataset.keywords||'')+' '+extraKeywords);
    const show=(active==='All'||e.dataset.category===active)&&(!q||haystack.replace(/ /g,'').includes(q.replace(/ /g,''))||q.split(' ').every(word=>haystack.includes(word)));
    e.classList.toggle('hidden',!show);
-   if(show){n++;if(e.classList.contains('directory-link'))extra++;}
+   if(show)n++;
   }
   const exactResults=$('#intent-results');if(exactResults){
    let count=0;
@@ -43,7 +43,21 @@ if(kind==='words'){const t=$('#words');const calc=()=>{let v=t.value;$('#wordcou
    $('#intent-results-heading').textContent='Matching tools and size presets ('+count+')';
    n+=count;
   }
-  const directory=$('#extra-tools');if(directory){directory.classList.toggle('hidden',!extra);if(q||active!=='All')directory.open=extra>0;}
+  const filtering=Boolean(q)||active!=='All';
+  for(const group of document.querySelectorAll('#core-tools [data-tool-group]')){
+   const matches=group.querySelector('.tile:not(.hidden),.directory-link:not(.hidden)');
+   group.hidden=!matches;group.classList.toggle('hidden',!matches);
+   for(const links of group.querySelectorAll('.featured-tool-links')){
+    links.classList.toggle('hidden',!links.querySelector('.directory-link:not(.hidden)'));
+   }
+   for(const details of group.querySelectorAll('[data-tool-directory]')){
+    const hasMatches=Boolean(details.querySelector('.directory-link:not(.hidden)'));
+    details.hidden=!hasMatches;details.classList.toggle('hidden',!hasMatches);
+    if(filtering&&hasMatches&&!details.open){details.open=true;details.dataset.autoOpened='true';}
+    else if(!filtering&&details.dataset.autoOpened){details.open=false;delete details.dataset.autoOpened;}
+   }
+  }
+  const presets=$('#exam-presets');if(presets)presets.classList.toggle('hidden',Boolean(q));
   const noResults=$('#noresults');
   if(noResults){
    const showEmpty=Boolean(q)&&n===0;
