@@ -2,7 +2,11 @@ const $=id=>document.getElementById(id), mode=document.querySelector('script[dat
 const textModes=new Set('upper lower title spaces dedupe sort reverse json urlenc urldec b64enc b64dec'.split(' '));
 const pdfModes=new Set(['merge','split','pdfrotate','pdfcompress','pdfjpg']);
 const pdfInputIds=['file','pages','angle','scale','page','all-pages'];
-function status(t,err=false){$('status').textContent=t;$('status').className='status '+(err?'error':'ok');}
+const hindiMerge=mode==='merge'&&document.documentElement?.lang==='hi';
+const mergeHindi={
+ 'Choose PDF files.':'PDF फ़ाइलें चुनें।','Choose PDF files only.':'केवल PDF फ़ाइलें चुनें।','Choose a non-empty PDF file.':'खाली PDF के बजाय वैध PDF चुनें।','Limit: 20 files, 30 MiB each.':'अधिकतम 20 फ़ाइलें, हर फ़ाइल 30 MiB तक।','File or settings changed. Select Process for a new result.':'फ़ाइल या क्रम बदला है। नई PDF के लिए PDF जोड़ें दबाएँ।','Files ready. Arrange their order, then select Merge PDFs.':'फ़ाइलें तैयार हैं। उनका क्रम बदलें और PDF जोड़ें दबाएँ।'
+};
+function status(t,err=false){$('status').textContent=hindiMerge?(mergeHindi[t]|| (t.startsWith('Ready · ')?t.replace('Ready · ','तैयार · '):err?'PDF प्रोसेस नहीं हो सकी। जाँचें कि फ़ाइल पढ़ने योग्य और बिना सुरक्षा अवरोध के है।':t)):t;$('status').className='status '+(err?'error':'ok');}
 const fileSize=n=>n<sizeUnit?n+' B':(n/sizeUnit).toFixed(1)+' KB ('+n.toLocaleString('en-IN')+' bytes)';
 function resetResult(){const count=$('after-size');if(count)count.textContent='Not processed';if(url){URL.revokeObjectURL(url);url=undefined;}const a=$('download');a.removeAttribute('href');a.classList.add('hidden');const img=$('outimg');if(img){img.removeAttribute('src');img.classList.add('hidden');}const qrCanvas=$('qr');if(qrCanvas)qrCanvas.hidden=true;const result=$('output');if(result)result.value='';const resumePreview=$('resume');if(resumePreview){resumePreview.replaceChildren();resumePreview.classList.add('hidden');$('print').classList.add('hidden');}}
 function output(blob,name){const count=$('after-size');if(count)count.textContent=fileSize(blob.size);url=URL.createObjectURL(blob);let a=$('download');a.href=url;a.download=name;a.classList.remove('hidden');if($('outimg')&&blob.type.startsWith('image/')){$('outimg').src=url;$('outimg').classList.remove('hidden');}status(decimalCap?`Ready · ${fileSize(blob.size)}`:`Ready · ${(blob.size/1024).toFixed(1)} KiB`);}
@@ -54,7 +58,7 @@ if(resizeCap){
 function pageList(v,n){let set=new Set();for(let part of v.split(',')){let m=part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);if(!m)throw Error('Use page numbers like 1,3-5.');let a=+m[1],b=+(m[2]||a);if(a<1||b<a||b>n)throw Error('Page range outside document.');for(let x=a;x<=b;x++)set.add(x-1);}return [...set];}
 let mergeFiles=[];
 function moveFile(from,to){if($('go').disabled||to<0||to>=mergeFiles.length||from===to)return; const [f]=mergeFiles.splice(from,1);mergeFiles.splice(to,0,f);invalidatePdfResult();renderOrder();$('pdf-order').children[to]?.querySelector('button:not(:disabled)')?.focus();}
-function renderOrder(){const list=$('pdf-order');if(!list)return;list.replaceChildren();mergeFiles.forEach((f,i)=>{const li=document.createElement('li');li.draggable=true;li.append(document.createTextNode(f.name+' '));for(const [delta,label,arrow] of [[-1,'Move up','↑'],[1,'Move down','↓']]){const b=document.createElement('button');b.type='button';b.textContent=arrow;b.setAttribute('aria-label',label+' '+f.name);b.disabled=i+delta<0||i+delta>=mergeFiles.length;b.onclick=()=>moveFile(i,i+delta);li.append(b);}li.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move';});li.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';});li.addEventListener('drop',e=>{e.preventDefault();let v=e.dataTransfer.getData('text/plain');if(/^\d+$/.test(v)&&Number(v)<mergeFiles.length)moveFile(Number(v),i);});list.append(li);});}
+function renderOrder(){const list=$('pdf-order');if(!list)return;list.replaceChildren();mergeFiles.forEach((f,i)=>{const li=document.createElement('li');li.draggable=true;li.append(document.createTextNode(f.name+' '));for(const [delta,label,arrow] of [[-1,'Move up','↑'],[1,'Move down','↓']]){const b=document.createElement('button');b.type='button';b.textContent=arrow;b.setAttribute('aria-label',(hindiMerge?(delta<0?'ऊपर ले जाएँ':'नीचे ले जाएँ'):label)+' '+f.name);b.disabled=i+delta<0||i+delta>=mergeFiles.length;b.onclick=()=>moveFile(i,i+delta);li.append(b);}li.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move';});li.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';});li.addEventListener('drop',e=>{e.preventDefault();let v=e.dataTransfer.getData('text/plain');if(/^\d+$/.test(v)&&Number(v)<mergeFiles.length)moveFile(Number(v),i);});list.append(li);});}
 function invalidatePdfResult(){resetResult();status('File or settings changed. Select Process for a new result.');}
 function setMergeFiles(fs){
   if($('go').disabled)return;
@@ -67,7 +71,7 @@ function setMergeFiles(fs){
   if(error)$('file').value='';
   renderOrder();
   const summary=$('merge-selection');
-  if(summary)summary.textContent=mergeFiles.length?mergeFiles.length+' PDF'+(mergeFiles.length===1?'':'s')+' selected. '+fileSize(mergeFiles.reduce((n,f)=>n+f.size,0))+' total.':'No PDFs selected.';
+  if(summary){const total=mergeFiles.reduce((n,f)=>n+f.size,0);summary.textContent=hindiMerge?(mergeFiles.length?mergeFiles.length+' PDF चुनी गईं। कुल '+total.toLocaleString('en-IN')+' बाइट।':'कोई PDF नहीं चुनी गई।'):(mergeFiles.length?mergeFiles.length+' PDF'+(mergeFiles.length===1?'':'s')+' selected. '+fileSize(total)+' total.':'No PDFs selected.');}
   status(error|| (mergeFiles.length?'Files ready. Arrange their order, then select Merge PDFs.':'Choose PDF files.'),Boolean(error));
 }
 const pdfDrop=mode==='merge'?$('pdf-drop'):null;
