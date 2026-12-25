@@ -97,6 +97,9 @@ map.get('resize-image-1200x628').variants+='; open graph image size; link previe
 map.get('resize-image-1080x1920').variants+='; 9:16 image resizer; vertical story size';
 map.get('resize-image-1080x1080').variants+='; square post image size';
 
+map.set('solar-subsidy-estimator',{keyword:'PM Surya Ghar solar subsidy calculator',title:'PM Surya Ghar Solar Subsidy Estimator | ToolNova',description:'Estimate reference rooftop solar CFA, remaining quote and illustrative energy savings from your inputs. Check official MNRE eligibility.',variants:'solar subsidy estimator; pm surya ghar cfa calculator; rooftop solar payback; home solar cost',category:'Planning'});
+map.set('sip-calculator',{keyword:'SIP calculator',title:'SIP Calculator – Illustrative Monthly Investments | ToolNova',description:'Model monthly contributions at a hypothetical annual rate, including zero and negative returns. Educational illustration, not investment advice.',variants:'systematic investment calculator; monthly SIP estimate; sip return calculator',category:'Planning'});
+
 export const keywordIntent=map;
 const escape=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 export function applyKeywordIntent(html,route){
@@ -116,3 +119,4 @@ export function searchIntentDirectory(html,available){
  const links=entries.map(([route,item])=>'<a class="intent-result" data-category="'+escape(item.category)+'" data-keywords="'+escape(item.keyword+'; '+item.variants)+'" href="/'+route+'/">'+escape(item.title.replace(/\s*\| ToolNova$/,''))+'</a>').join('');
  return html.replace('</form>','</form><section id="intent-results" class="panel hidden" hidden aria-label="Matching tools"><h2 id="intent-results-heading">Matching tools and size presets</h2><div class="directory-links">'+links+'</div></section>');
 }
+
