@@ -35,7 +35,7 @@ const guides = {
   ],
   "signature-resizer": [
     "Resize and compress a signature for an online form",
-    "If your form specifically asks for a 140 × 60 pixel signature, enter 140 as the width and 60 as the height. For a 10–20 KB or 20–50 KB range, resize first, then use the compressor. It sets a maximum, so check the result also meets the minimum. For SSC, Railway/RRB and Rajasthan government job applications, follow the exact requirements in the current official notice; they can differ by form.",
+    "If your form specifically asks for a 140 × 60 pixel signature, enter 140 as the width and 60 as the height. If a form also gives a 10–20 KB or 20–50 KB range, set its exact maximum in this signature tool’s optional KB field while retaining the required pixel dimensions. The limit is a maximum, not a guaranteed minimum or exact size. Check the downloaded dimensions, byte count and readability; if the output is below the minimum or cannot fit the cap, use a clearer original and process again. Do not run the fixed-size result through the separate dimensions-reducing compressor. For SSC, Railway/RRB and Rajasthan government job applications, follow the exact requirements in the current official notice; they can differ by form.",
     "compress-image-to-20kb",
     "compress-image-to-50kb"
   ],
